@@ -24,10 +24,22 @@ import {
   type TurnHistoryEntry,
 } from '../game';
 
-const FLIP_DURATION_MS = 400;
-const ROTATE_DURATION_MS = 620;
-const PASS_NOTICE_MS = 1400;
-const CPU_THINK_MS = 480;
+const TIMINGS = {
+  normal: {
+    flipMs: 400,
+    rotateMs: 620,
+    passMs: 1400,
+    cpuThinkMs: 480,
+  },
+  fast: {
+    flipMs: 240,
+    rotateMs: 360,
+    passMs: 1000,
+    cpuThinkMs: 280,
+  },
+} as const;
+
+export type AnimationSpeed = keyof typeof TIMINGS;
 
 export interface ReversiGameState {
   board: Board;
@@ -44,6 +56,7 @@ export interface ReversiGameState {
   gameMode: GameMode;
   cpuDifficulty: CpuDifficulty;
   playerColor: DiscColor;
+  animationSpeed: AnimationSpeed;
   rotationRule: RotationRuleConfig;
   canUndo: boolean;
 }
@@ -55,6 +68,7 @@ export interface ReversiGameActions {
   setGameMode: (mode: GameMode) => void;
   setCpuDifficulty: (difficulty: CpuDifficulty) => void;
   setPlayerColor: (color: DiscColor) => void;
+  setAnimationSpeed: (speed: AnimationSpeed) => void;
 }
 
 export function useReversiGame(): ReversiGameState & ReversiGameActions {
@@ -71,10 +85,13 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
   const [gameMode, setGameModeState] = useState<GameMode>('pvp');
   const [cpuDifficulty, setCpuDifficulty] = useState<CpuDifficulty>('normal');
   const [playerColor, setPlayerColorState] = useState<DiscColor>('black');
+  const [animationSpeed, setAnimationSpeed] = useState<AnimationSpeed>('normal');
   const [rotationRule] = useState<RotationRuleConfig>(() => ({
     ...DEFAULT_ROTATION_RULE,
     ringDirections: { ...DEFAULT_ROTATION_RULE.ringDirections },
   }));
+
+  const timing = TIMINGS[animationSpeed];
 
   const timersRef = useRef<number[]>([]);
 
@@ -181,16 +198,16 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
               setPassedColor(null);
               setCurrentTurn(resolution.nextColor!);
               setPhase('idle');
-            }, PASS_NOTICE_MS);
+            }, timing.passMs);
             return;
           }
 
           setCurrentTurn(resolution.nextColor);
           setPhase('idle');
-        }, ROTATE_DURATION_MS);
-      }, FLIP_DURATION_MS);
+        }, timing.rotateMs);
+      }, timing.flipMs);
     },
-    [board, currentTurn, phase, rotationRule, schedule],
+    [board, currentTurn, phase, rotationRule, schedule, timing.flipMs, timing.passMs, timing.rotateMs],
   );
 
   // 人間プレイヤーのクリックハンドラ（CPU手番中はブロック）
@@ -213,12 +230,12 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
       if (move) {
         executeMove(move.row, move.col);
       }
-    }, CPU_THINK_MS);
+    }, timing.cpuThinkMs);
 
     return () => {
       window.clearTimeout(id);
     };
-  }, [board, cpuColor, cpuDifficulty, currentTurn, executeMove, gameMode, phase, rotationRule]);
+  }, [board, cpuColor, cpuDifficulty, currentTurn, executeMove, gameMode, phase, rotationRule, timing.cpuThinkMs]);
 
   const resetGame = useCallback(() => {
     clearAllTimers();
@@ -288,6 +305,7 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
     gameMode,
     cpuDifficulty,
     playerColor,
+    animationSpeed,
     rotationRule,
     canUndo: history.length > 0,
     playMove,
@@ -296,5 +314,6 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
     setGameMode,
     setCpuDifficulty,
     setPlayerColor,
+    setAnimationSpeed,
   };
 }
