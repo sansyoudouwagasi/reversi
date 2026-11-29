@@ -251,6 +251,28 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
     [executeMove, isCpuTurn],
   );
 
+  // フェイルセーフ: idle状態で万が一現在手番に合法手がない場合、自動的にパスまたは終局へ遷移させる
+  useEffect(() => {
+    if (phase !== 'idle') return;
+    if (validMoves.length > 0) return;
+
+    const opponent = getOpponent(currentTurn);
+    const opponentMoves = getValidMoves(board, opponent);
+    if (opponentMoves.length === 0) {
+      setWinner(determineWinner(board));
+      setPhase('gameOver');
+      return;
+    }
+
+    setPassedColor(currentTurn);
+    setPhase('pass');
+    schedule(() => {
+      setPassedColor(null);
+      setCurrentTurn(opponent);
+      setPhase('idle');
+    }, timing.passMs);
+  }, [board, currentTurn, phase, schedule, timing.passMs, validMoves.length]);
+
   // CPU手番の自動思考・着手
   useEffect(() => {
     if (gameMode !== 'cpu' || phase !== 'idle' || currentTurn !== cpuColor) {
@@ -261,6 +283,12 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
       const move = chooseCpuMove(board, cpuColor, cpuDifficulty, rotationRule);
       if (move) {
         executeMove(move.row, move.col);
+      } else {
+        const resolution = resolveNextTurn(board, getOpponent(cpuColor));
+        if (resolution.isGameOver || !resolution.nextColor) {
+          setWinner(determineWinner(board));
+          setPhase('gameOver');
+        }
       }
     }, timing.cpuThinkMs);
 

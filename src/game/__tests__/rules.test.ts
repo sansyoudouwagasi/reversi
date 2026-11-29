@@ -150,4 +150,57 @@ describe('リバーシルール・回転統合・CPU AI (rules.ts / ai.ts)', () 
     const emptyBoard = createEmptyBoard();
     expect(chooseCpuMove(emptyBoard, 'black', 'normal', DEFAULT_ROTATION_RULE)).toBeNull();
   });
+
+  it('相手の石をすべて裏返して全滅させた場合も確実に終局・勝敗判定となる', () => {
+    const board = createEmptyBoard();
+    board[3][3] = 'black'; // D4
+    board[3][4] = 'white'; // E4 (白はこれ1枚だけ)
+
+    // 黒が F4(3,5) に打つと E4 が裏返り白が0枚になる
+    const turn = applyTurnWithRotation(board, 3, 5, 'black', DEFAULT_ROTATION_RULE);
+    expect(turn).not.toBeNull();
+    expect(countDiscs(turn!.rotatedBoard).white).toBe(0);
+
+    const res = resolveNextTurn(turn!.rotatedBoard, 'black');
+    expect(res).toEqual({
+      nextColor: null,
+      passedColor: null,
+      isGameOver: true,
+    });
+    expect(determineWinner(turn!.rotatedBoard)).toBe('black');
+  });
+
+  it('CPU対戦のフル対局シミュレーション（20局）がすべて手詰まりなく終局・勝敗確定まで完走する', () => {
+    let seed = 42;
+    const seededRng = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+
+    for (let gameIdx = 0; gameIdx < 20; gameIdx += 1) {
+      let board = createInitialBoard();
+      let turnColor: 'black' | 'white' = 'black';
+      let finished = false;
+
+      for (let ply = 0; ply < 100; ply += 1) {
+        const move = chooseCpuMove(board, turnColor, 'easy', DEFAULT_ROTATION_RULE, seededRng);
+        expect(move).not.toBeNull();
+
+        const turn = applyTurnWithRotation(board, move!.row, move!.col, turnColor, DEFAULT_ROTATION_RULE);
+        expect(turn).not.toBeNull();
+        board = turn!.rotatedBoard;
+
+        const res = resolveNextTurn(board, turnColor);
+        if (res.isGameOver || !res.nextColor) {
+          const winner = determineWinner(board);
+          expect(['black', 'white', 'draw']).toContain(winner);
+          finished = true;
+          break;
+        }
+        turnColor = res.nextColor;
+      }
+
+      expect(finished).toBe(true);
+    }
+  });
 });

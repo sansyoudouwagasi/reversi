@@ -997,25 +997,44 @@ button:disabled {
 
 .victory-sunburst {
   position: absolute;
-  width: 640px;
-  height: 640px;
+  z-index: 1;
+  width: min(140vw, 760px);
+  height: min(140vw, 760px);
   border-radius: 50%;
   background: repeating-conic-gradient(
     from 0deg,
-    rgba(251, 191, 36, 0.16) 0deg 14deg,
+    rgba(251, 191, 36, 0.28) 0deg 14deg,
     transparent 14deg 30deg
   );
-  mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9) 10%, transparent 68%);
-  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9) 10%, transparent 68%);
-  animation: opening-spin-cw 18s linear infinite;
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 12%, transparent 70%);
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 12%, transparent 70%);
+  animation: opening-spin-cw 16s linear infinite;
   pointer-events: none;
 }
 
 .confetti-layer {
   position: absolute;
   inset: 0;
+  z-index: 5;
   pointer-events: none;
   overflow: hidden;
+}
+
+.victory-crown {
+  font-size: 2.2rem;
+  line-height: 1;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 4px 12px rgba(251, 191, 36, 0.55));
+  animation: crown-bounce 1.6s ease-in-out infinite;
+}
+
+@keyframes crown-bounce {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.08);
+  }
 }
 
 .confetti-piece {

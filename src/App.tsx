@@ -16,39 +16,30 @@ export function App() {
   const [showGuides, setShowGuides] = useState(true);
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [showVictoryOverlay, setShowVictoryOverlay] = useState(false);
+  const [dismissedVictoryOverlay, setDismissedVictoryOverlay] = useState(false);
 
   const colorName = (c: 'black' | 'white') => DEFAULT_THEME.discLabels[c];
 
-  // 終局後、少し余韻を残してから勝敗演出オーバーレイを表示する
+  // 新規対局や終局解除時に「盤面を見る」で閉じた状態をリセットする
   useEffect(() => {
-    if (game.phase !== 'gameOver' || !game.winner) {
-      setShowVictoryOverlay(false);
-      return;
+    if (game.phase !== 'gameOver') {
+      setDismissedVictoryOverlay(false);
     }
-
-    const id = window.setTimeout(() => {
-      setShowVictoryOverlay(true);
-    }, 450);
-
-    return () => {
-      window.clearTimeout(id);
-    };
-  }, [game.phase, game.winner]);
+  }, [game.phase]);
 
   const handleStartGame = () => {
     game.resetGame();
-    setShowVictoryOverlay(false);
+    setDismissedVictoryOverlay(false);
     setScreen('game');
   };
 
   const handleBackToTitle = () => {
-    setShowVictoryOverlay(false);
+    setDismissedVictoryOverlay(false);
     setScreen('opening');
   };
 
   const handleRematch = () => {
-    setShowVictoryOverlay(false);
+    setDismissedVictoryOverlay(false);
     game.resetGame();
   };
 
@@ -70,7 +61,7 @@ export function App() {
           <button
             type="button"
             className="status-action-btn"
-            onClick={() => setShowVictoryOverlay(true)}
+            onClick={() => setDismissedVictoryOverlay(false)}
           >
             結果演出を見る
           </button>
@@ -217,19 +208,22 @@ export function App() {
         onClose={() => setIsSettingsOpen(false)}
       />
 
-      {/* 勝敗決定時の演出オーバーレイ */}
-      {screen === 'game' && showVictoryOverlay && game.winner && (
-        <VictoryOverlay
-          winner={game.winner}
-          counts={game.counts}
-          totalMoves={game.history.length}
-          gameMode={game.gameMode}
-          playerColor={game.playerColor}
-          onRematch={handleRematch}
-          onInspectBoard={() => setShowVictoryOverlay(false)}
-          onBackToTitle={handleBackToTitle}
-        />
-      )}
+      {/* 勝敗決定時の演出オーバーレイ（終局時にタイマーなしで確実に表示） */}
+      {screen === 'game' &&
+        game.phase === 'gameOver' &&
+        game.winner &&
+        !dismissedVictoryOverlay && (
+          <VictoryOverlay
+            winner={game.winner}
+            counts={game.counts}
+            totalMoves={game.history.length}
+            gameMode={game.gameMode}
+            playerColor={game.playerColor}
+            onRematch={handleRematch}
+            onInspectBoard={() => setDismissedVictoryOverlay(true)}
+            onBackToTitle={handleBackToTitle}
+          />
+        )}
     </div>
   );
 }

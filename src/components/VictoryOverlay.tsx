@@ -12,14 +12,15 @@ interface VictoryOverlayProps {
   onBackToTitle: () => void;
 }
 
-const CONFETTI_PIECES = Array.from({ length: 28 }, (_, i) => ({
+const CONFETTI_PIECES = Array.from({ length: 48 }, (_, i) => ({
   id: i,
-  left: `${(i * 3.7 + (i % 3) * 2) % 98}%`,
-  delay: `${(i % 7) * 0.16}s`,
-  duration: `${2.2 + (i % 5) * 0.35}s`,
-  color: ['#38bdf8', '#fbbf24', '#f472b6', '#34d399', '#a78bfa', '#f8fafc'][i % 6],
-  drift: `${(i % 2 === 0 ? 1 : -1) * (18 + (i % 4) * 14)}px`,
-  size: `${7 + (i % 3) * 3}px`,
+  left: `${(i * 2.15 + (i % 5) * 1.4) % 98}%`,
+  delay: `${(i % 10) * 0.14}s`,
+  duration: `${2.1 + (i % 6) * 0.32}s`,
+  color: ['#38bdf8', '#fbbf24', '#f472b6', '#34d399', '#a78bfa', '#f8fafc', '#fb7185'][i % 7],
+  drift: `${(i % 2 === 0 ? 1 : -1) * (22 + (i % 5) * 16)}px`,
+  width: `${8 + (i % 3) * 4}px`,
+  height: `${12 + (i % 4) * 4}px`,
 }));
 
 export function VictoryOverlay({
@@ -87,8 +88,8 @@ export function VictoryOverlay({
                     animationDelay: piece.delay,
                     animationDuration: piece.duration,
                     backgroundColor: piece.color,
-                    width: piece.size,
-                    height: piece.size,
+                    width: piece.width,
+                    height: piece.height,
                     '--confetti-drift': piece.drift,
                   } as CSSProperties
                 }
@@ -99,6 +100,11 @@ export function VictoryOverlay({
       )}
 
       <div className="victory-card">
+        {isCelebration && (
+          <div className="victory-crown" aria-hidden="true">
+            👑
+          </div>
+        )}
         <div className="victory-badge">{badgeText}</div>
 
         {/* 勝者の駒が立体回転して登場するエンブレム */}
