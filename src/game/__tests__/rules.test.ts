@@ -20,7 +20,7 @@ function createEmptyBoard(): Board {
   );
 }
 
-describe('オセロルール・回転統合・CPU AI (rules.ts / ai.ts)', () => {
+describe('リバーシルール・回転統合・CPU AI (rules.ts / ai.ts)', () => {
   it('初期盤面は黒2・白2で、黒の初期合法手はD3, C4, F5, E6の4箇所', () => {
     const board = createInitialBoard();
     expect(countDiscs(board)).toEqual({ black: 2, white: 2, empty: 60 });

@@ -126,7 +126,7 @@ export function App() {
         <div className="app-shell">
           <header className="app-header">
             <div>
-              <h1 className="app-title">回転オセロ</h1>
+              <h1 className="app-title">回るリバーシ</h1>
               <p className="app-subtitle">
                 1手ごとに外周3リングが交互に90°回転するリバーシ
               </p>

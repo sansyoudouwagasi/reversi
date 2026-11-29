@@ -70,7 +70,7 @@ export function OpeningScreen({
           </div>
         </div>
 
-        <h1 className="opening-title">回転オセロ</h1>
+        <h1 className="opening-title">回るリバーシ</h1>
         <p className="opening-lead">
           1手打つたびに外周3リングが交互に90°回転。
           <br />

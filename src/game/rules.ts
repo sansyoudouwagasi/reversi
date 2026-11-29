@@ -38,7 +38,7 @@ export function isInsideBoard(row: number, col: number): boolean {
 }
 
 /**
- * 標準オセロの初期盤面を作成（D4・E5に白、E4・D5に黒、黒先手）
+ * 標準リバーシの初期盤面を作成（D4・E5に白、E4・D5に黒、黒先手）
  */
 export function createInitialBoard(): Board {
   const board: Board = Array.from({ length: BOARD_SIZE }, () =>

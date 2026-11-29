@@ -65,7 +65,7 @@ export function BoardView({
           ))}
         </div>
 
-        <div className="board-stage" role="grid" aria-label="回転オセロ盤面">
+        <div className="board-stage" role="grid" aria-label="回るリバーシ盤面">
           {RING_INDICES.map((ring) => (
             <RingLayer
               key={ring}

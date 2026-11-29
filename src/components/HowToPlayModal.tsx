@@ -52,7 +52,7 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayModalProps) {
           <ol className="howto-steps">
             <li>
               <strong>駒を置いてひっくり返す</strong>
-              <p>通常のオセロと同じように、相手の駒を自分の駒で挟めるマスへ置きます。</p>
+              <p>通常のリバーシと同じように、相手の駒を自分の駒で挟めるマスへ置きます。</p>
             </li>
             <li>
               <strong>直後に盤面の3つの枠が90°回転！</strong>
