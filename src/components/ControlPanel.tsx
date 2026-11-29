@@ -1,0 +1,208 @@
+import {
+  RING_INDICES,
+  type CpuDifficulty,
+  type DiscColor,
+  type GameMode,
+  type GamePhase,
+  type RotationDirection,
+  type RotationRuleConfig,
+  type TurnHistoryEntry,
+} from '../game';
+import { RING_NAMES } from '../theme/theme';
+
+interface ControlPanelProps {
+  counts: { black: number; white: number; empty: number };
+  currentTurn: DiscColor;
+  phase: GamePhase;
+  gameMode: GameMode;
+  cpuDifficulty: CpuDifficulty;
+  playerColor: DiscColor;
+  rotationRule: RotationRuleConfig;
+  showGuides: boolean;
+  canUndo: boolean;
+  history: TurnHistoryEntry[];
+  onUndo: () => void;
+  onReset: () => void;
+  onChangeGameMode: (mode: GameMode) => void;
+  onChangeCpuDifficulty: (difficulty: CpuDifficulty) => void;
+  onChangePlayerColor: (color: DiscColor) => void;
+  onToggleGuides: () => void;
+}
+
+function directionLabel(dir: RotationDirection): string {
+  if (dir === 'cw') return '↻ 時計回り 90°';
+  if (dir === 'ccw') return '↺ 反時計回り 90°';
+  return '固定';
+}
+
+export function ControlPanel({
+  counts,
+  currentTurn,
+  phase,
+  gameMode,
+  cpuDifficulty,
+  playerColor,
+  rotationRule,
+  showGuides,
+  canUndo,
+  history,
+  onUndo,
+  onReset,
+  onChangeGameMode,
+  onChangeCpuDifficulty,
+  onChangePlayerColor,
+  onToggleGuides,
+}: ControlPanelProps) {
+  const isPlaying = phase !== 'gameOver';
+
+  return (
+    <aside className="control-panel">
+      {/* スコア & アクション */}
+      <section className="panel-card">
+        <h2 className="panel-heading">スコア</h2>
+        <div className="score-grid">
+          <div className={`score-box ${isPlaying && currentTurn === 'black' ? 'score-box--active' : ''}`}>
+            <span className="score-player">
+              <span className="status-disc-icon status-disc-icon--black" />
+              <span>黒{gameMode === 'cpu' && playerColor === 'white' ? ' (CPU)' : ''}</span>
+            </span>
+            <span className="score-value">{counts.black}</span>
+          </div>
+          <div className={`score-box ${isPlaying && currentTurn === 'white' ? 'score-box--active' : ''}`}>
+            <span className="score-player">
+              <span className="status-disc-icon status-disc-icon--white" />
+              <span>白{gameMode === 'cpu' && playerColor === 'black' ? ' (CPU)' : ''}</span>
+            </span>
+            <span className="score-value">{counts.white}</span>
+          </div>
+        </div>
+
+        <div className="action-row">
+          <button type="button" className="btn" onClick={onUndo} disabled={!canUndo}>
+            1手戻す
+          </button>
+          <button type="button" className="btn btn--primary" onClick={onReset}>
+            最初から
+          </button>
+        </div>
+      </section>
+
+      {/* 対戦設定 */}
+      <section className="panel-card">
+        <h2 className="panel-heading">対戦設定</h2>
+        <div className="setting-group">
+          <div className="setting-row">
+            <span>対戦形式</span>
+            <div className="segmented" role="group" aria-label="対戦形式">
+              <button
+                type="button"
+                className={`segmented-btn ${gameMode === 'pvp' ? 'segmented-btn--active' : ''}`}
+                onClick={() => onChangeGameMode('pvp')}
+              >
+                2人対戦
+              </button>
+              <button
+                type="button"
+                className={`segmented-btn ${gameMode === 'cpu' ? 'segmented-btn--active' : ''}`}
+                onClick={() => onChangeGameMode('cpu')}
+              >
+                CPU対戦
+              </button>
+            </div>
+          </div>
+
+          {gameMode === 'cpu' && (
+            <>
+              <div className="setting-row">
+                <span>CPUの強さ</span>
+                <div className="segmented" role="group" aria-label="CPUの強さ">
+                  <button
+                    type="button"
+                    className={`segmented-btn ${cpuDifficulty === 'easy' ? 'segmented-btn--active' : ''}`}
+                    onClick={() => onChangeCpuDifficulty('easy')}
+                  >
+                    かんたん
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented-btn ${cpuDifficulty === 'normal' ? 'segmented-btn--active' : ''}`}
+                    onClick={() => onChangeCpuDifficulty('normal')}
+                  >
+                    ふつう
+                  </button>
+                </div>
+              </div>
+
+              <div className="setting-row">
+                <span>あなたの色</span>
+                <div className="segmented" role="group" aria-label="あなたの色">
+                  <button
+                    type="button"
+                    className={`segmented-btn ${playerColor === 'black' ? 'segmented-btn--active' : ''}`}
+                    onClick={() => onChangePlayerColor('black')}
+                  >
+                    黒（先手）
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented-btn ${playerColor === 'white' ? 'segmented-btn--active' : ''}`}
+                    onClick={() => onChangePlayerColor('white')}
+                  >
+                    白（後手）
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+
+          <label className="toggle-checkbox">
+            <input type="checkbox" checked={showGuides} onChange={onToggleGuides} />
+            <span>盤面に回転方向ガイドを表示</span>
+          </label>
+        </div>
+      </section>
+
+      {/* 回転ルール表示 */}
+      <section className="panel-card">
+        <h2 className="panel-heading">回転ルール（全枠自動回転）</h2>
+        <ul className="ring-legend-list">
+          {RING_INDICES.map((ring) => {
+            const dir = rotationRule.ringDirections[ring];
+            return (
+              <li key={ring} className="ring-legend-item">
+                <span>{RING_NAMES[ring]}</span>
+                <span className={`ring-dir-pill ring-dir-pill--${dir}`}>
+                  {directionLabel(dir)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="future-note">
+          一手打って裏返した直後に外周3枠が90°回転します（回転後の追加反転なし・パス時は回転しません）。
+        </p>
+      </section>
+
+      {/* 棋譜ログ */}
+      <section className="panel-card">
+        <h2 className="panel-heading">着手履歴（{history.length}手）</h2>
+        {history.length === 0 ? (
+          <p className="future-note" style={{ marginTop: 0 }}>
+            まだ着手はありません。黒（先手）からスタートです。
+          </p>
+        ) : (
+          <div className="history-list">
+            {[...history].reverse().map((entry) => (
+              <div key={entry.moveNumber} className="history-item">
+                <span>
+                  #{entry.moveNumber} {entry.turnColor === 'black' ? '黒' : '白'} → {entry.notation}
+                </span>
+                <span>+{entry.flippedCount}枚反転 → 90°回転</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </aside>
+  );
+}
