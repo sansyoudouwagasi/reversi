@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BOARD_SIZE,
   DEFAULT_RING_DIRECTIONS,
+  buildSingleRingDirections,
   countDiscs,
   getRingCells,
   getRingIndex,
@@ -111,12 +112,16 @@ describe('同心リング90度回転エンジン (rotation.ts)', () => {
     board[1][6] = 'white'; // Ring 1
     board[2][2] = 'black'; // Ring 2
 
-    const singleRingDirs: Record<RingIndex, RotationDirection> = {
+    const singleRingDirs: Record<RingIndex, RotationDirection> = buildSingleRingDirections(
+      1,
+      DEFAULT_RING_DIRECTIONS,
+    );
+    expect(singleRingDirs).toEqual({
       0: 'none',
       1: 'ccw',
       2: 'none',
       3: 'none',
-    };
+    });
 
     const rotated = rotateBoardByRings(board, singleRingDirs);
     expect(rotated[0][0]).toBe('black'); // 変化なし

@@ -1,4 +1,4 @@
-import type { CpuDifficulty, DiscColor, GameMode } from '../game';
+import type { CpuDifficulty, DiscColor, GameMode, RotationMode } from '../game';
 import type { AnimationSpeed } from '../hooks/useReversiGame';
 
 interface SettingsModalProps {
@@ -6,11 +6,13 @@ interface SettingsModalProps {
   gameMode: GameMode;
   cpuDifficulty: CpuDifficulty;
   playerColor: DiscColor;
+  rotationMode: RotationMode;
   showGuides: boolean;
   animationSpeed: AnimationSpeed;
   onChangeGameMode: (mode: GameMode) => void;
   onChangeCpuDifficulty: (difficulty: CpuDifficulty) => void;
   onChangePlayerColor: (color: DiscColor) => void;
+  onChangeRotationMode: (mode: Extract<RotationMode, 'auto-all' | 'select-single-ring'>) => void;
   onToggleGuides: () => void;
   onChangeAnimationSpeed: (speed: AnimationSpeed) => void;
   onClose: () => void;
@@ -21,16 +23,20 @@ export function SettingsModal({
   gameMode,
   cpuDifficulty,
   playerColor,
+  rotationMode,
   showGuides,
   animationSpeed,
   onChangeGameMode,
   onChangeCpuDifficulty,
   onChangePlayerColor,
+  onChangeRotationMode,
   onToggleGuides,
   onChangeAnimationSpeed,
   onClose,
 }: SettingsModalProps) {
   if (!isOpen) return null;
+
+  const isSingleSelect = rotationMode === 'select-single-ring';
 
   return (
     <div
@@ -57,6 +63,26 @@ export function SettingsModal({
 
         <div className="modal-body">
           <div className="setting-group">
+            <div className="setting-row">
+              <span>回転モード</span>
+              <div className="segmented" role="group" aria-label="回転モード">
+                <button
+                  type="button"
+                  className={`segmented-btn ${!isSingleSelect ? 'segmented-btn--active' : ''}`}
+                  onClick={() => onChangeRotationMode('auto-all')}
+                >
+                  全枠回転
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-btn ${isSingleSelect ? 'segmented-btn--active' : ''}`}
+                  onClick={() => onChangeRotationMode('select-single-ring')}
+                >
+                  1枠選択
+                </button>
+              </div>
+            </div>
+
             <div className="setting-row">
               <span>対戦形式</span>
               <div className="segmented" role="group" aria-label="対戦形式">

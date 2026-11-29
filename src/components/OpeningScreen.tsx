@@ -1,9 +1,10 @@
-import type { CpuDifficulty, DiscColor, GameMode } from '../game';
+import type { CpuDifficulty, DiscColor, GameMode, RotationMode } from '../game';
 
 interface OpeningScreenProps {
   gameMode: GameMode;
   cpuDifficulty: CpuDifficulty;
   playerColor: DiscColor;
+  rotationMode: RotationMode;
   onStart: () => void;
   onOpenHowToPlay: () => void;
   onOpenSettings: () => void;
@@ -29,14 +30,16 @@ export function OpeningScreen({
   gameMode,
   cpuDifficulty,
   playerColor,
+  rotationMode,
   onStart,
   onOpenHowToPlay,
   onOpenSettings,
 }: OpeningScreenProps) {
+  const rotationLabel = rotationMode === 'select-single-ring' ? '1枠選択モード' : '全枠自動回転';
   const modeSummary =
     gameMode === 'pvp'
-      ? '2人対戦（ローカル）'
-      : `CPU対戦（${cpuDifficulty === 'normal' ? 'ふつう' : 'かんたん'} / あなた: ${playerColor === 'black' ? '黒・先手' : '白・後手'}）`;
+      ? `${rotationLabel} / 2人対戦`
+      : `${rotationLabel} / CPU対戦（${cpuDifficulty === 'normal' ? 'ふつう' : 'かんたん'}・あなた: ${playerColor === 'black' ? '黒' : '白'}）`;
 
   return (
     <div className="opening-screen">

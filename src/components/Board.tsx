@@ -5,7 +5,10 @@ import {
   ROW_LABELS,
   type Board,
   type Position,
+  type RingIndex,
+  type RotationDirection,
   type RotationRuleConfig,
+  type SelectableRingIndex,
 } from '../game';
 import { RingLayer } from './RingLayer';
 import { RotationGuideOverlay } from './RotationGuideOverlay';
@@ -16,10 +19,15 @@ interface BoardProps {
   lastPlaced: Position | null;
   lastFlipped: Position[];
   rotationRule: RotationRuleConfig;
+  activeRingDirections: Record<RingIndex, RotationDirection>;
   isFlipping: boolean;
   isRotationAnimating: boolean;
+  isSelectingRing: boolean;
+  highlightedRing: SelectableRingIndex | null;
   showGuides: boolean;
   onCellClick: (row: number, col: number) => void;
+  onSelectRing: (ring: SelectableRingIndex) => void;
+  onHoverRing: (ring: SelectableRingIndex | null) => void;
 }
 
 export function BoardView({
@@ -28,10 +36,15 @@ export function BoardView({
   lastPlaced,
   lastFlipped,
   rotationRule,
+  activeRingDirections,
   isFlipping,
   isRotationAnimating,
+  isSelectingRing,
+  highlightedRing,
   showGuides,
   onCellClick,
+  onSelectRing,
+  onHoverRing,
 }: BoardProps) {
   const validMoveKeys = useMemo(
     () => new Set(validMoves.map((pos) => `${pos.row},${pos.col}`)),
@@ -65,27 +78,36 @@ export function BoardView({
           ))}
         </div>
 
-        <div className="board-stage" role="grid" aria-label="回るリバーシ盤面">
+        <div
+          className={`board-stage ${isSelectingRing ? 'board-stage--selecting' : ''}`}
+          role="grid"
+          aria-label="回るリバーシ盤面"
+        >
           {RING_INDICES.map((ring) => (
             <RingLayer
               key={ring}
               ring={ring}
               board={board}
-              direction={rotationRule.ringDirections[ring]}
+              direction={activeRingDirections[ring]}
               quarterTurns={rotationRule.quarterTurns}
               isAnimating={isRotationAnimating}
               isFlipping={isFlipping}
+              isSelectingRing={isSelectingRing}
+              isHighlighted={highlightedRing === ring}
               validMoveKeys={validMoveKeys}
               lastPlacedKey={lastPlacedKey}
               lastFlippedKeys={lastFlippedKeys}
               onCellClick={onCellClick}
+              onSelectRing={onSelectRing}
+              onHoverRing={onHoverRing}
             />
           ))}
 
-          {showGuides && (
+          {(showGuides || isSelectingRing) && (
             <RotationGuideOverlay
               ringDirections={rotationRule.ringDirections}
               isRotating={isRotationAnimating}
+              highlightedRing={highlightedRing}
             />
           )}
         </div>

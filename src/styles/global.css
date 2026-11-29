@@ -1252,3 +1252,106 @@ button:disabled {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+
+/* ===== 1枠選択モード：選択バー＆盤面リングハイライト ===== */
+.status-banner--selecting {
+  border-color: #fbbf24;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.14), var(--bg-panel));
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.3);
+}
+
+.ring-selector-bar {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.96));
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: card-rise 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ring-selector-prompt {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #fde68a;
+  text-align: center;
+}
+
+.ring-selector-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.ring-select-btn {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-panel);
+  background: var(--bg-panel-subtle);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: transform 130ms ease, border-color 130ms ease, background-color 130ms ease, box-shadow 130ms ease;
+}
+
+.ring-select-btn:hover,
+.ring-select-btn--active {
+  transform: translateY(-2px);
+}
+
+.ring-select-btn--cw:hover,
+.ring-select-btn--cw.ring-select-btn--active {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.2);
+  box-shadow: 0 6px 16px rgba(56, 189, 248, 0.25);
+}
+
+.ring-select-btn--ccw:hover,
+.ring-select-btn--ccw.ring-select-btn--active {
+  border-color: #f472b6;
+  background: rgba(244, 114, 182, 0.2);
+  box-shadow: 0 6px 16px rgba(244, 114, 182, 0.25);
+}
+
+.ring-select-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.ring-select-arrow {
+  font-size: 0.76rem;
+  font-weight: 700;
+  opacity: 0.88;
+}
+
+.ring-select-btn--cw .ring-select-arrow {
+  color: #7dd3fc;
+}
+
+.ring-select-btn--ccw .ring-select-arrow {
+  color: #f9a8d4;
+}
+
+.board-stage--selecting {
+  box-shadow:
+    inset 0 0 0 2px rgba(251, 191, 36, 0.45),
+    0 0 24px rgba(251, 191, 36, 0.14);
+}
+
+.board-cell--ring-selectable {
+  cursor: pointer;
+}
+
+.board-cell--ring-highlighted {
+  filter: brightness(1.24);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+
+.ring-layer--highlighted {
+  z-index: 45;
+}

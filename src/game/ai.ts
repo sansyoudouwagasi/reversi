@@ -1,5 +1,10 @@
 import {
-  applyTurnWithRotation,
+  SELECTABLE_RING_INDICES,
+  buildSingleRingDirections,
+  rotateBoardByRings,
+} from './rotation';
+import {
+  applyMove,
   countDiscs,
   getOpponent,
   getValidMoves,
@@ -11,7 +16,13 @@ import type {
   DiscColor,
   Position,
   RotationRuleConfig,
+  SelectableRingIndex,
 } from './types';
+
+export interface CpuDecision {
+  move: Position;
+  selectedRing: SelectableRingIndex | null;
+}
 
 /**
  * 回るリバーシ向けの位置重みテーブル
@@ -68,6 +79,55 @@ function evaluateBoard(board: Board, perspective: DiscColor): number {
   return positionScore + mobilityScore + discScore;
 }
 
+interface CandidateOutcome {
+  decision: CpuDecision;
+  rotatedBoard: Board;
+}
+
+/**
+ * 現在の回転モードに応じて、1手分（着手＋回転）の候補展開を生成する。
+ */
+function expandTurnCandidates(
+  board: Board,
+  turnColor: DiscColor,
+  rule: RotationRuleConfig,
+): CandidateOutcome[] {
+  const moves = getValidMoves(board, turnColor);
+  const outcomes: CandidateOutcome[] = [];
+
+  for (const move of moves) {
+    const moveResult = applyMove(board, move.row, move.col, turnColor);
+    if (!moveResult) continue;
+
+    if (rule.mode === 'select-single-ring') {
+      for (const ring of SELECTABLE_RING_INDICES) {
+        const dirs = buildSingleRingDirections(ring, rule.ringDirections);
+        const rotatedBoard = rotateBoardByRings(
+          moveResult.board,
+          dirs,
+          rule.quarterTurns,
+        );
+        outcomes.push({
+          decision: { move, selectedRing: ring },
+          rotatedBoard,
+        });
+      }
+    } else {
+      const rotatedBoard = rotateBoardByRings(
+        moveResult.board,
+        rule.ringDirections,
+        rule.quarterTurns,
+      );
+      outcomes.push({
+        decision: { move, selectedRing: null },
+        rotatedBoard,
+      });
+    }
+  }
+
+  return outcomes;
+}
+
 function alphaBeta(
   board: Board,
   turnColor: DiscColor,
@@ -77,8 +137,8 @@ function alphaBeta(
   beta: number,
   rule: RotationRuleConfig,
 ): number {
-  const moves = getValidMoves(board, turnColor);
-  if (depth === 0 || moves.length === 0) {
+  const candidates = expandTurnCandidates(board, turnColor, rule);
+  if (depth === 0 || candidates.length === 0) {
     return evaluateBoard(board, perspective);
   }
 
@@ -88,15 +148,13 @@ function alphaBeta(
 
   if (isMaximizing) {
     let best = -Infinity;
-    for (const move of moves) {
-      const turn = applyTurnWithRotation(board, move.row, move.col, turnColor, rule);
-      if (!turn) continue;
-      const resolution = resolveNextTurn(turn.rotatedBoard, turnColor);
+    for (const candidate of candidates) {
+      const resolution = resolveNextTurn(candidate.rotatedBoard, turnColor);
       const score =
         resolution.isGameOver || !resolution.nextColor
-          ? evaluateBoard(turn.rotatedBoard, perspective)
+          ? evaluateBoard(candidate.rotatedBoard, perspective)
           : alphaBeta(
-              turn.rotatedBoard,
+              candidate.rotatedBoard,
               resolution.nextColor,
               perspective,
               depth - 1,
@@ -112,15 +170,13 @@ function alphaBeta(
   }
 
   let best = Infinity;
-  for (const move of moves) {
-    const turn = applyTurnWithRotation(board, move.row, move.col, turnColor, rule);
-    if (!turn) continue;
-    const resolution = resolveNextTurn(turn.rotatedBoard, turnColor);
+  for (const candidate of candidates) {
+    const resolution = resolveNextTurn(candidate.rotatedBoard, turnColor);
     const score =
       resolution.isGameOver || !resolution.nextColor
-        ? evaluateBoard(turn.rotatedBoard, perspective)
+        ? evaluateBoard(candidate.rotatedBoard, perspective)
         : alphaBeta(
-            turn.rotatedBoard,
+            candidate.rotatedBoard,
             resolution.nextColor,
             perspective,
             depth - 1,
@@ -136,41 +192,47 @@ function alphaBeta(
 }
 
 /**
- * 回転ルールを織り込んで CPU の次の一手を選択する。
+ * 回転モード（全枠自動回転 / 1枠選択）に応じて、
+ * CPU の着手座標および（1枠選択モード時は）回転させるリングを決定する。
  */
-export function chooseCpuMove(
+export function chooseCpuDecision(
   board: Board,
   color: DiscColor,
   difficulty: CpuDifficulty,
   rule: RotationRuleConfig,
   rng: () => number = Math.random,
-): Position | null {
-  const moves = getValidMoves(board, color);
-  if (moves.length === 0) {
+): CpuDecision | null {
+  const candidates = expandTurnCandidates(board, color, rule);
+  if (candidates.length === 0) {
     return null;
   }
 
   if (difficulty === 'easy') {
-    const index = Math.floor(rng() * moves.length);
-    return moves[index];
+    const index = Math.floor(rng() * candidates.length);
+    return candidates[index].decision;
   }
 
   const { empty } = countDiscs(board);
-  const searchDepth = empty <= 12 ? 3 : 2;
+  // 1枠選択モードは分岐数が3倍になるため、レスポンスを保つ探索深さを選ぶ
+  const searchDepth =
+    rule.mode === 'select-single-ring'
+      ? empty <= 10
+        ? 2
+        : 1
+      : empty <= 12
+        ? 3
+        : 2;
 
   let bestScore = -Infinity;
-  let bestMoves: Position[] = [];
+  let bestDecisions: CpuDecision[] = [];
 
-  for (const move of moves) {
-    const turn = applyTurnWithRotation(board, move.row, move.col, color, rule);
-    if (!turn) continue;
-
-    const resolution = resolveNextTurn(turn.rotatedBoard, color);
+  for (const candidate of candidates) {
+    const resolution = resolveNextTurn(candidate.rotatedBoard, color);
     const score =
       resolution.isGameOver || !resolution.nextColor
-        ? evaluateBoard(turn.rotatedBoard, color)
+        ? evaluateBoard(candidate.rotatedBoard, color)
         : alphaBeta(
-            turn.rotatedBoard,
+            candidate.rotatedBoard,
             resolution.nextColor,
             color,
             searchDepth,
@@ -181,16 +243,30 @@ export function chooseCpuMove(
 
     if (score > bestScore) {
       bestScore = score;
-      bestMoves = [move];
+      bestDecisions = [candidate.decision];
     } else if (score === bestScore) {
-      bestMoves.push(move);
+      bestDecisions.push(candidate.decision);
     }
   }
 
-  if (bestMoves.length === 0) {
-    return moves[0];
+  if (bestDecisions.length === 0) {
+    return candidates[0].decision;
   }
 
-  const pickIndex = Math.floor(rng() * bestMoves.length);
-  return bestMoves[pickIndex];
+  const pickIndex = Math.floor(rng() * bestDecisions.length);
+  return bestDecisions[pickIndex];
+}
+
+/**
+ * 後方互換ラッパー: 着手座標のみ返す。
+ */
+export function chooseCpuMove(
+  board: Board,
+  color: DiscColor,
+  difficulty: CpuDifficulty,
+  rule: RotationRuleConfig,
+  rng: () => number = Math.random,
+): Position | null {
+  const decision = chooseCpuDecision(board, color, difficulty, rule, rng);
+  return decision ? decision.move : null;
 }

@@ -6,9 +6,11 @@ import {
   type RingIndex,
   type RotationDirection,
   type RotationRuleConfig,
+  type SelectableRingIndex,
 } from './types';
 
 export const RING_INDICES: readonly RingIndex[] = [0, 1, 2, 3] as const;
+export const SELECTABLE_RING_INDICES: readonly SelectableRingIndex[] = [0, 1, 2] as const;
 
 export const DEFAULT_RING_DIRECTIONS: Record<RingIndex, RotationDirection> = {
   0: 'cw',   // 最外周: 時計回り 90度
@@ -110,6 +112,21 @@ export function getRotationAngleDeg(
     return -90 * quarterTurns;
   }
   return 0;
+}
+
+/**
+ * 1枠選択モード向けに、指定したリングのみ回転させ他リングを固定にした方向マップを生成する。
+ */
+export function buildSingleRingDirections(
+  selectedRing: SelectableRingIndex,
+  baseDirections: Record<RingIndex, RotationDirection> = DEFAULT_RING_DIRECTIONS,
+): Record<RingIndex, RotationDirection> {
+  return {
+    0: selectedRing === 0 ? baseDirections[0] : 'none',
+    1: selectedRing === 1 ? baseDirections[1] : 'none',
+    2: selectedRing === 2 ? baseDirections[2] : 'none',
+    3: 'none',
+  };
 }
 
 /**

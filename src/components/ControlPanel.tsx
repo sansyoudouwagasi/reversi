@@ -5,7 +5,9 @@ import {
   type GameMode,
   type GamePhase,
   type RotationDirection,
+  type RotationMode,
   type RotationRuleConfig,
+  type SelectableRingIndex,
   type TurnHistoryEntry,
 } from '../game';
 import { RING_NAMES } from '../theme/theme';
@@ -26,8 +28,15 @@ interface ControlPanelProps {
   onChangeGameMode: (mode: GameMode) => void;
   onChangeCpuDifficulty: (difficulty: CpuDifficulty) => void;
   onChangePlayerColor: (color: DiscColor) => void;
+  onChangeRotationMode: (mode: Extract<RotationMode, 'auto-all' | 'select-single-ring'>) => void;
   onToggleGuides: () => void;
 }
+
+const SHORT_RING_LABELS: Record<SelectableRingIndex, string> = {
+  0: '外周 ↻90°',
+  1: '2周目 ↺90°',
+  2: '3周目 ↻90°',
+};
 
 function directionLabel(dir: RotationDirection): string {
   if (dir === 'cw') return '↻ 時計回り 90°';
@@ -51,9 +60,11 @@ export function ControlPanel({
   onChangeGameMode,
   onChangeCpuDifficulty,
   onChangePlayerColor,
+  onChangeRotationMode,
   onToggleGuides,
 }: ControlPanelProps) {
   const isPlaying = phase !== 'gameOver';
+  const isSingleSelect = rotationRule.mode === 'select-single-ring';
 
   return (
     <aside className="control-panel">
@@ -87,10 +98,30 @@ export function ControlPanel({
         </div>
       </section>
 
-      {/* 対戦設定 */}
+      {/* 対戦・回転モード設定 */}
       <section className="panel-card">
-        <h2 className="panel-heading">対戦設定</h2>
+        <h2 className="panel-heading">対戦・モード設定</h2>
         <div className="setting-group">
+          <div className="setting-row">
+            <span>回転モード</span>
+            <div className="segmented" role="group" aria-label="回転モード">
+              <button
+                type="button"
+                className={`segmented-btn ${!isSingleSelect ? 'segmented-btn--active' : ''}`}
+                onClick={() => onChangeRotationMode('auto-all')}
+              >
+                全枠回転
+              </button>
+              <button
+                type="button"
+                className={`segmented-btn ${isSingleSelect ? 'segmented-btn--active' : ''}`}
+                onClick={() => onChangeRotationMode('select-single-ring')}
+              >
+                1枠選択
+              </button>
+            </div>
+          </div>
+
           <div className="setting-row">
             <span>対戦形式</span>
             <div className="segmented" role="group" aria-label="対戦形式">
@@ -164,7 +195,9 @@ export function ControlPanel({
 
       {/* 回転ルール表示 */}
       <section className="panel-card">
-        <h2 className="panel-heading">回転ルール（全枠自動回転）</h2>
+        <h2 className="panel-heading">
+          回転ルール（{isSingleSelect ? '1枠選択' : '全枠自動回転'}）
+        </h2>
         <ul className="ring-legend-list">
           {RING_INDICES.map((ring) => {
             const dir = rotationRule.ringDirections[ring];
@@ -179,7 +212,9 @@ export function ControlPanel({
           })}
         </ul>
         <p className="future-note">
-          一手打って裏返した直後に外周3枠が90°回転します（回転後の追加反転なし・パス時は回転しません）。
+          {isSingleSelect
+            ? '一手打って裏返した直後に、外周・2周目・3周目から回したい1枠を選びます（中央2×2は固定・回転後の追加反転なし）。'
+            : '一手打って裏返した直後に外周3枠が順番に90°回転します（回転後の追加反転なし・パス時は回転しません）。'}
         </p>
       </section>
 
@@ -192,14 +227,22 @@ export function ControlPanel({
           </p>
         ) : (
           <div className="history-list">
-            {[...history].reverse().map((entry) => (
-              <div key={entry.moveNumber} className="history-item">
-                <span>
-                  #{entry.moveNumber} {entry.turnColor === 'black' ? '黒' : '白'} → {entry.notation}
-                </span>
-                <span>+{entry.flippedCount}枚反転 → 90°回転</span>
-              </div>
-            ))}
+            {[...history].reverse().map((entry) => {
+              const rotationSummary =
+                entry.selectedRing !== null
+                  ? SHORT_RING_LABELS[entry.selectedRing]
+                  : '全枠90°回転';
+              return (
+                <div key={entry.moveNumber} className="history-item">
+                  <span>
+                    #{entry.moveNumber} {entry.turnColor === 'black' ? '黒' : '白'} → {entry.notation}
+                  </span>
+                  <span>
+                    +{entry.flippedCount}枚 → {rotationSummary}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         )}
       </section>

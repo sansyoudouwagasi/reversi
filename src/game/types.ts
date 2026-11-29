@@ -20,6 +20,9 @@ export interface Position {
  */
 export type RingIndex = 0 | 1 | 2 | 3;
 
+/** 1枠選択モードでプレイヤーが選択できる回転対象リング（中央2x2は固定のため除外） */
+export type SelectableRingIndex = 0 | 1 | 2;
+
 export type RotationDirection = 'cw' | 'ccw' | 'none';
 export type QuarterTurns = 1 | 2 | 3;
 
@@ -45,6 +48,7 @@ export type CpuDifficulty = 'easy' | 'normal';
 export type GamePhase =
   | 'idle'
   | 'flipping'
+  | 'selectingRing'
   | 'rotating'
   | 'pass'
   | 'gameOver';
@@ -62,5 +66,6 @@ export interface TurnHistoryEntry {
   move: Position;
   notation: string;
   flippedCount: number;
+  selectedRing: SelectableRingIndex | null;
   ringDirectionsApplied: Record<RingIndex, RotationDirection>;
 }

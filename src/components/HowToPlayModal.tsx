@@ -69,6 +69,14 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayModalProps) {
               </p>
             </li>
             <li>
+              <strong>選べる2つの回転モード</strong>
+              <p>
+                ・<strong>全枠回転</strong>：毎手、外周→2周目→3周目が順番に90°回転します。
+                <br />
+                ・<strong>1枠選択</strong>：駒を裏返した直後に、外周・2周目・3周目から回したい1枠を自分で選んで90°回転させます。
+              </p>
+            </li>
+            <li>
               <strong>回転後のルールとパス</strong>
               <p>
                 回転によって新たに挟まれた駒は<strong>裏返りません</strong>（配置移動のみ）。

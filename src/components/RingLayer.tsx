@@ -10,6 +10,7 @@ import {
   type QuarterTurns,
   type RingIndex,
   type RotationDirection,
+  type SelectableRingIndex,
 } from '../game';
 import { Disc } from './Disc';
 
@@ -20,10 +21,14 @@ interface RingLayerProps {
   quarterTurns: QuarterTurns;
   isAnimating: boolean;
   isFlipping: boolean;
+  isSelectingRing: boolean;
+  isHighlighted: boolean;
   validMoveKeys: ReadonlySet<string>;
   lastPlacedKey: string | null;
   lastFlippedKeys: ReadonlySet<string>;
   onCellClick: (row: number, col: number) => void;
+  onSelectRing: (ring: SelectableRingIndex) => void;
+  onHoverRing: (ring: SelectableRingIndex | null) => void;
 }
 
 function posKey(pos: Position): string {
@@ -37,19 +42,34 @@ export function RingLayer({
   quarterTurns,
   isAnimating,
   isFlipping,
+  isSelectingRing,
+  isHighlighted,
   validMoveKeys,
   lastPlacedKey,
   lastFlippedKeys,
   onCellClick,
+  onSelectRing,
+  onHoverRing,
 }: RingLayerProps) {
   const cells = getRingCells(ring);
   const angle = isAnimating ? getRotationAngleDeg(direction, quarterTurns) : 0;
   const minBound = ring;
   const maxBound = BOARD_SIZE - 1 - ring;
+  const canSelectThisRing = isSelectingRing && ring !== 3;
+
+  const layerClass = [
+    'ring-layer',
+    `ring-layer--${ring}`,
+    isAnimating ? 'ring-layer--animating' : '',
+    canSelectThisRing ? 'ring-layer--selectable' : '',
+    isHighlighted ? 'ring-layer--highlighted' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div
-      className={`ring-layer ring-layer--${ring} ${isAnimating ? 'ring-layer--animating' : ''}`}
+      className={layerClass}
       style={
         {
           transform: `rotate(${angle}deg)`,
@@ -79,6 +99,8 @@ export function RingLayer({
           ...edgeClasses,
           isValid ? 'board-cell--valid' : '',
           isLastPlaced ? 'board-cell--last-move' : '',
+          canSelectThisRing ? 'board-cell--ring-selectable' : '',
+          isHighlighted ? 'board-cell--ring-highlighted' : '',
         ]
           .filter(Boolean)
           .join(' ');
@@ -91,8 +113,28 @@ export function RingLayer({
             type="button"
             className={cellClass}
             style={{ gridRow: row + 1, gridColumn: col + 1 }}
-            onClick={() => onCellClick(row, col)}
-            aria-label={`${coordLabel} ${cell === 'black' ? '黒' : cell === 'white' ? '白' : '空き'}${isValid ? '（着手可能）' : ''}`}
+            onClick={() => {
+              if (canSelectThisRing) {
+                onSelectRing(ring as SelectableRingIndex);
+              } else {
+                onCellClick(row, col);
+              }
+            }}
+            onMouseEnter={() => {
+              if (canSelectThisRing) {
+                onHoverRing(ring as SelectableRingIndex);
+              }
+            }}
+            onMouseLeave={() => {
+              if (canSelectThisRing) {
+                onHoverRing(null);
+              }
+            }}
+            aria-label={
+              canSelectThisRing
+                ? `${coordLabel}（この枠を90度回転する）`
+                : `${coordLabel} ${cell === 'black' ? '黒' : cell === 'white' ? '白' : '空き'}${isValid ? '（着手可能）' : ''}`
+            }
             data-cell={coordLabel}
           >
             {cell ? (

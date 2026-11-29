@@ -5,10 +5,20 @@ import { HowToPlayModal } from './components/HowToPlayModal';
 import { OpeningScreen } from './components/OpeningScreen';
 import { SettingsModal } from './components/SettingsModal';
 import { VictoryOverlay } from './components/VictoryOverlay';
+import { SELECTABLE_RING_INDICES, type SelectableRingIndex } from './game';
 import { useReversiGame } from './hooks/useReversiGame';
 import { DEFAULT_THEME } from './theme/theme';
 
 type Screen = 'opening' | 'game';
+
+const RING_BUTTON_META: Record<
+  SelectableRingIndex,
+  { label: string; arrow: string; tone: 'cw' | 'ccw' }
+> = {
+  0: { label: '外周', arrow: '↻ 90°', tone: 'cw' },
+  1: { label: '2周目', arrow: '↺ 90°', tone: 'ccw' },
+  2: { label: '3周目', arrow: '↻ 90°', tone: 'cw' },
+};
 
 export function App() {
   const game = useReversiGame();
@@ -17,6 +27,7 @@ export function App() {
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [dismissedVictoryOverlay, setDismissedVictoryOverlay] = useState(false);
+  const [hoveredRing, setHoveredRing] = useState<SelectableRingIndex | null>(null);
 
   const colorName = (c: 'black' | 'white') => DEFAULT_THEME.discLabels[c];
 
@@ -26,6 +37,17 @@ export function App() {
       setDismissedVictoryOverlay(false);
     }
   }, [game.phase]);
+
+  // リング選択待ちを抜けたらホバー状態をクリア
+  useEffect(() => {
+    if (!game.isAwaitingRingSelection) {
+      setHoveredRing(null);
+    }
+  }, [game.isAwaitingRingSelection]);
+
+  const effectiveHighlightedRing = game.isAwaitingRingSelection
+    ? hoveredRing
+    : game.highlightedRing;
 
   const handleStartGame = () => {
     game.resetGame();
@@ -84,13 +106,20 @@ export function App() {
 
     let phaseLabel = isCpuActive ? 'CPU思考中...' : '着手待ち';
     if (game.phase === 'flipping') phaseLabel = '反転中...';
+    if (game.phase === 'selectingRing') {
+      phaseLabel = isCpuActive ? 'CPUが枠を選択中...' : '回す枠を選択';
+    }
     if (game.phase === 'rotating') phaseLabel = '盤面90°回転中...';
 
+    const bannerModifier =
+      game.phase === 'selectingRing'
+        ? 'status-banner--selecting'
+        : game.phase === 'rotating'
+          ? 'status-banner--rotating'
+          : '';
+
     return (
-      <div
-        className={`status-banner ${game.phase === 'rotating' ? 'status-banner--rotating' : ''}`}
-        role="status"
-      >
+      <div className={`status-banner ${bannerModifier}`} role="status">
         <span className="status-turn-indicator">
           <span className={`status-disc-icon status-disc-icon--${game.currentTurn}`} />
           <span>
@@ -110,6 +139,7 @@ export function App() {
           gameMode={game.gameMode}
           cpuDifficulty={game.cpuDifficulty}
           playerColor={game.playerColor}
+          rotationMode={game.rotationRule.mode}
           onStart={handleStartGame}
           onOpenHowToPlay={() => setIsHowToPlayOpen(true)}
           onOpenSettings={() => setIsSettingsOpen(true)}
@@ -120,7 +150,9 @@ export function App() {
             <div>
               <h1 className="app-title">回るリバーシ</h1>
               <p className="app-subtitle">
-                1手ごとに外周3リングが交互に90°回転するリバーシ
+                {game.rotationRule.mode === 'select-single-ring'
+                  ? '1枠選択モード：一手ごとに回したい枠を1つ選んで90°回転'
+                  : '全枠回転モード：1手ごとに外周3リングが交互に90°回転'}
               </p>
             </div>
             <div className="header-nav">
@@ -151,16 +183,50 @@ export function App() {
           <main className="game-layout">
             <section className="board-section">
               {renderStatusBanner()}
+
+              {/* 1枠選択モード：回転リング選択バー */}
+              {game.isAwaitingRingSelection && (
+                <div className="ring-selector-bar" role="region" aria-label="回転する枠を選択">
+                  <div className="ring-selector-prompt">
+                    回転させる枠を1つ選んでください（盤面の枠を直接クリックでもOK）
+                  </div>
+                  <div className="ring-selector-buttons">
+                    {SELECTABLE_RING_INDICES.map((ring) => {
+                      const meta = RING_BUTTON_META[ring];
+                      const isHovered = hoveredRing === ring;
+                      return (
+                        <button
+                          key={ring}
+                          type="button"
+                          className={`ring-select-btn ring-select-btn--${meta.tone} ${isHovered ? 'ring-select-btn--active' : ''}`}
+                          onClick={() => game.selectRingToRotate(ring)}
+                          onMouseEnter={() => setHoveredRing(ring)}
+                          onMouseLeave={() => setHoveredRing(null)}
+                        >
+                          <span className="ring-select-label">{meta.label}</span>
+                          <span className="ring-select-arrow">{meta.arrow}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <BoardView
                 board={game.board}
                 validMoves={game.validMoves}
                 lastPlaced={game.lastPlaced}
                 lastFlipped={game.lastFlipped}
                 rotationRule={game.rotationRule}
+                activeRingDirections={game.activeRingDirections}
                 isFlipping={game.phase === 'flipping'}
                 isRotationAnimating={game.isRotationAnimating}
+                isSelectingRing={game.isAwaitingRingSelection}
+                highlightedRing={effectiveHighlightedRing}
                 showGuides={showGuides}
                 onCellClick={game.playMove}
+                onSelectRing={game.selectRingToRotate}
+                onHoverRing={setHoveredRing}
               />
             </section>
 
@@ -180,6 +246,7 @@ export function App() {
               onChangeGameMode={game.setGameMode}
               onChangeCpuDifficulty={game.setCpuDifficulty}
               onChangePlayerColor={game.setPlayerColor}
+              onChangeRotationMode={game.setRotationMode}
               onToggleGuides={() => setShowGuides((prev) => !prev)}
             />
           </main>
@@ -198,11 +265,13 @@ export function App() {
         gameMode={game.gameMode}
         cpuDifficulty={game.cpuDifficulty}
         playerColor={game.playerColor}
+        rotationMode={game.rotationRule.mode}
         showGuides={showGuides}
         animationSpeed={game.animationSpeed}
         onChangeGameMode={game.setGameMode}
         onChangeCpuDifficulty={game.setCpuDifficulty}
         onChangePlayerColor={game.setPlayerColor}
+        onChangeRotationMode={game.setRotationMode}
         onToggleGuides={() => setShowGuides((prev) => !prev)}
         onChangeAnimationSpeed={game.setAnimationSpeed}
         onClose={() => setIsSettingsOpen(false)}

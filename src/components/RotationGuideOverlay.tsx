@@ -1,11 +1,13 @@
-import type { RingIndex, RotationDirection } from '../game';
+import type { RingIndex, RotationDirection, SelectableRingIndex } from '../game';
 
 interface RotationGuideOverlayProps {
   ringDirections: Record<RingIndex, RotationDirection>;
   isRotating: boolean;
+  highlightedRing: SelectableRingIndex | null;
 }
 
 interface ArrowSpec {
+  ring: RingIndex;
   x1: number;
   y1: number;
   x2: number;
@@ -27,32 +29,25 @@ function buildRingArrows(ring: RingIndex, direction: RotationDirection): ArrowSp
 
   if (direction === 'cw') {
     return [
-      // 上辺: 右向き
-      { x1: mid - span, y1: offset, x2: mid + span, y2: offset, color },
-      // 右辺: 下向き
-      { x1: far, y1: mid - span, x2: far, y2: mid + span, color },
-      // 下辺: 左向き
-      { x1: mid + span, y1: far, x2: mid - span, y2: far, color },
-      // 左辺: 上向き
-      { x1: offset, y1: mid + span, x2: offset, y2: mid - span, color },
+      { ring, x1: mid - span, y1: offset, x2: mid + span, y2: offset, color },
+      { ring, x1: far, y1: mid - span, x2: far, y2: mid + span, color },
+      { ring, x1: mid + span, y1: far, x2: mid - span, y2: far, color },
+      { ring, x1: offset, y1: mid + span, x2: offset, y2: mid - span, color },
     ];
   }
 
   return [
-    // 上辺: 左向き
-    { x1: mid + span, y1: offset, x2: mid - span, y2: offset, color },
-    // 左辺: 下向き
-    { x1: offset, y1: mid - span, x2: offset, y2: mid + span, color },
-    // 下辺: 右向き
-    { x1: mid - span, y1: far, x2: mid + span, y2: far, color },
-    // 右辺: 上向き
-    { x1: far, y1: mid + span, x2: far, y2: mid - span, color },
+    { ring, x1: mid + span, y1: offset, x2: mid - span, y2: offset, color },
+    { ring, x1: offset, y1: mid - span, x2: offset, y2: mid + span, color },
+    { ring, x1: mid - span, y1: far, x2: mid + span, y2: far, color },
+    { ring, x1: far, y1: mid + span, x2: far, y2: mid - span, color },
   ];
 }
 
 export function RotationGuideOverlay({
   ringDirections,
   isRotating,
+  highlightedRing,
 }: RotationGuideOverlayProps) {
   const arrows: ArrowSpec[] = [
     ...buildRingArrows(0, ringDirections[0]),
@@ -92,20 +87,27 @@ export function RotationGuideOverlay({
         </marker>
       </defs>
 
-      {arrows.map((arrow, idx) => (
-        <line
-          key={idx}
-          x1={arrow.x1}
-          y1={arrow.y1}
-          x2={arrow.x2}
-          y2={arrow.y2}
-          stroke={arrow.color}
-          strokeWidth="12"
-          strokeLinecap="round"
-          strokeOpacity="0.62"
-          markerEnd={arrow.color === '#38bdf8' ? 'url(#arrow-cw)' : 'url(#arrow-ccw)'}
-        />
-      ))}
+      {arrows.map((arrow, idx) => {
+        const isEmphasized = highlightedRing !== null && arrow.ring === highlightedRing;
+        const isDimmed = highlightedRing !== null && arrow.ring !== highlightedRing;
+        const strokeOpacity = isEmphasized ? 0.96 : isDimmed ? 0.16 : 0.62;
+        const strokeWidth = isEmphasized ? 15 : 12;
+
+        return (
+          <line
+            key={idx}
+            x1={arrow.x1}
+            y1={arrow.y1}
+            x2={arrow.x2}
+            y2={arrow.y2}
+            stroke={arrow.color}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeOpacity={strokeOpacity}
+            markerEnd={arrow.color === '#38bdf8' ? 'url(#arrow-cw)' : 'url(#arrow-ccw)'}
+          />
+        );
+      })}
 
       {/* 中央2x2が固定であることを示す控えめなフレーム */}
       {ringDirections[3] === 'none' && (

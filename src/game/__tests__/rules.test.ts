@@ -4,14 +4,18 @@ import {
   DEFAULT_ROTATION_RULE,
   applyMove,
   applyTurnWithRotation,
+  buildSingleRingDirections,
+  chooseCpuDecision,
   chooseCpuMove,
   countDiscs,
   createInitialBoard,
   determineWinner,
   getValidMoves,
   resolveNextTurn,
+  rotateBoardByRings,
   toNotation,
   type Board,
+  type RotationRuleConfig,
 } from '../index';
 
 function createEmptyBoard(): Board {
@@ -194,6 +198,61 @@ describe('リバーシルール・回転統合・CPU AI (rules.ts / ai.ts)', () 
         if (res.isGameOver || !res.nextColor) {
           const winner = determineWinner(board);
           expect(['black', 'white', 'draw']).toContain(winner);
+          finished = true;
+          break;
+        }
+        turnColor = res.nextColor;
+      }
+
+      expect(finished).toBe(true);
+    }
+  });
+
+  it('1枠選択モードでCPU（easy/normal）が合法手と有効な選択リング(0..2)を返し、フル対局も完走する', () => {
+    const singleModeRule: RotationRuleConfig = {
+      ...DEFAULT_ROTATION_RULE,
+      mode: 'select-single-ring',
+    };
+
+    const initial = createInitialBoard();
+    const valid = getValidMoves(initial, 'black');
+
+    for (const difficulty of ['easy', 'normal'] as const) {
+      const decision = chooseCpuDecision(initial, 'black', difficulty, singleModeRule, () => 0);
+      expect(decision).not.toBeNull();
+      expect(valid).toContainEqual(decision!.move);
+      expect([0, 1, 2]).toContain(decision!.selectedRing);
+    }
+
+    // 1枠選択モードでのフル対局シミュレーション（10局）
+    let seed = 100;
+    const rng = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+
+    for (let gameIdx = 0; gameIdx < 10; gameIdx += 1) {
+      let board = createInitialBoard();
+      let turnColor: 'black' | 'white' = 'black';
+      let finished = false;
+
+      for (let ply = 0; ply < 100; ply += 1) {
+        const decision = chooseCpuDecision(board, turnColor, 'easy', singleModeRule, rng);
+        expect(decision).not.toBeNull();
+        expect(decision!.selectedRing).not.toBeNull();
+
+        const moveRes = applyMove(board, decision!.move.row, decision!.move.col, turnColor);
+        expect(moveRes).not.toBeNull();
+
+        const dirs = buildSingleRingDirections(
+          decision!.selectedRing!,
+          singleModeRule.ringDirections,
+        );
+        board = rotateBoardByRings(moveRes!.board, dirs, singleModeRule.quarterTurns);
+
+        const res = resolveNextTurn(board, turnColor);
+        if (res.isGameOver || !res.nextColor) {
+          expect(['black', 'white', 'draw']).toContain(determineWinner(board));
           finished = true;
           break;
         }
