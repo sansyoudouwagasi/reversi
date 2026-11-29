@@ -54,7 +54,8 @@ export function App() {
 
   const themeStyle = {
     ...DEFAULT_THEME.cssVars,
-    '--ring-rotate-duration': game.animationSpeed === 'fast' ? '340ms' : '600ms',
+    '--ring-rotate-duration': `${game.rotateTiming.singleMs}ms`,
+    '--ring-rotate-stagger': `${game.rotateTiming.staggerMs}ms`,
   } as CSSProperties;
 
   const renderStatusBanner = () => {

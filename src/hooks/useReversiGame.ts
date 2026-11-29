@@ -27,19 +27,28 @@ import {
 const TIMINGS = {
   normal: {
     flipMs: 400,
-    rotateMs: 620,
+    rotateSingleMs: 540,
+    rotateStaggerMs: 140,
+    rotateBufferMs: 40,
     passMs: 1400,
     cpuThinkMs: 480,
   },
   fast: {
     flipMs: 240,
-    rotateMs: 360,
+    rotateSingleMs: 320,
+    rotateStaggerMs: 80,
+    rotateBufferMs: 30,
     passMs: 1000,
     cpuThinkMs: 280,
   },
 } as const;
 
 export type AnimationSpeed = keyof typeof TIMINGS;
+
+export interface RotateTimingCss {
+  singleMs: number;
+  staggerMs: number;
+}
 
 export interface ReversiGameState {
   board: Board;
@@ -57,6 +66,7 @@ export interface ReversiGameState {
   cpuDifficulty: CpuDifficulty;
   playerColor: DiscColor;
   animationSpeed: AnimationSpeed;
+  rotateTiming: RotateTimingCss;
   rotationRule: RotationRuleConfig;
   canUndo: boolean;
 }
@@ -156,12 +166,23 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
       setPassedColor(null);
       setPhase('flipping');
 
-      // フェーズ2: 同心リング90度回転アニメーション
+      // フェーズ2: 同心リング90度回転アニメーション（外周から内側へ時間差で開始）
       schedule(() => {
         setPhase('rotating');
         setIsRotationAnimating(true);
 
-        // フェーズ3: 回転確定＆次ターン判定
+        const activeRings = ([0, 1, 2, 3] as const).filter(
+          (ring) => rotationRule.ringDirections[ring] !== 'none',
+        );
+        const maxActiveRing = activeRings.length > 0 ? Math.max(...activeRings) : 0;
+        const totalRotateMs =
+          activeRings.length > 0
+            ? maxActiveRing * timing.rotateStaggerMs +
+              timing.rotateSingleMs +
+              timing.rotateBufferMs
+            : 0;
+
+        // フェーズ3: 全リングの回転完了後に論理盤面を確定＆次ターン判定
         schedule(() => {
           const rotatedBoard = rotateBoardByRings(
             moveResult.board,
@@ -204,10 +225,21 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
 
           setCurrentTurn(resolution.nextColor);
           setPhase('idle');
-        }, timing.rotateMs);
+        }, totalRotateMs);
       }, timing.flipMs);
     },
-    [board, currentTurn, phase, rotationRule, schedule, timing.flipMs, timing.passMs, timing.rotateMs],
+    [
+      board,
+      currentTurn,
+      phase,
+      rotationRule,
+      schedule,
+      timing.flipMs,
+      timing.passMs,
+      timing.rotateBufferMs,
+      timing.rotateSingleMs,
+      timing.rotateStaggerMs,
+    ],
   );
 
   // 人間プレイヤーのクリックハンドラ（CPU手番中はブロック）
@@ -306,6 +338,10 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
     cpuDifficulty,
     playerColor,
     animationSpeed,
+    rotateTiming: {
+      singleMs: timing.rotateSingleMs,
+      staggerMs: timing.rotateStaggerMs,
+    },
     rotationRule,
     canUndo: history.length > 0,
     playMove,

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
   BOARD_SIZE,
   COLUMN_LABELS,
@@ -49,7 +50,12 @@ export function RingLayer({
   return (
     <div
       className={`ring-layer ring-layer--${ring} ${isAnimating ? 'ring-layer--animating' : ''}`}
-      style={{ transform: `rotate(${angle}deg)` }}
+      style={
+        {
+          transform: `rotate(${angle}deg)`,
+          '--ring-index': ring,
+        } as CSSProperties
+      }
       data-ring={ring}
       data-direction={direction}
     >
