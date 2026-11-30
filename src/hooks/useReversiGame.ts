@@ -116,7 +116,7 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
   const [history, setHistory] = useState<TurnHistoryEntry[]>([]);
 
   const [gameMode, setGameModeState] = useState<GameMode>('cpu');
-  const [cpuDifficulty, setCpuDifficulty] = useState<CpuDifficulty>('normal');
+  const [cpuDifficulty, setCpuDifficulty] = useState<CpuDifficulty>('easy');
   const [playerColor, setPlayerColorState] = useState<DiscColor>('black');
   const [animationSpeed, setAnimationSpeed] = useState<AnimationSpeed>('normal');
   const [rotationRule, setRotationRule] = useState<RotationRuleConfig>(() => ({
