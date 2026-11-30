@@ -115,7 +115,7 @@ export function BoardView({
             />
           ))}
 
-          {(showGuides || isSelectingRing || highlightedRing !== null) && (
+          {showGuides && (
             <RotationGuideOverlay
               ringDirections={guideDirections}
               isRotating={isRotationAnimating}

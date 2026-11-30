@@ -27,7 +27,7 @@ const RING_BUTTON_META: Record<
 export function App() {
   const game = useReversiGame();
   const [screen, setScreen] = useState<Screen>('opening');
-  const [showGuides, setShowGuides] = useState(true);
+  const [showGuides, setShowGuides] = useState(false);
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [dismissedVictoryOverlay, setDismissedVictoryOverlay] = useState(false);
