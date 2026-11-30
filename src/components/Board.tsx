@@ -9,6 +9,7 @@ import {
   type RotationDirection,
   type RotationRuleConfig,
   type SelectableRingIndex,
+  type SelectableRotationDirection,
 } from '../game';
 import { RingLayer } from './RingLayer';
 import { RotationGuideOverlay } from './RotationGuideOverlay';
@@ -24,6 +25,7 @@ interface BoardProps {
   isRotationAnimating: boolean;
   isSelectingRing: boolean;
   highlightedRing: SelectableRingIndex | null;
+  highlightedDirection: SelectableRotationDirection | null;
   showGuides: boolean;
   onCellClick: (row: number, col: number) => void;
   onSelectRing: (ring: SelectableRingIndex) => void;
@@ -41,11 +43,21 @@ export function BoardView({
   isRotationAnimating,
   isSelectingRing,
   highlightedRing,
+  highlightedDirection,
   showGuides,
   onCellClick,
   onSelectRing,
   onHoverRing,
 }: BoardProps) {
+  const guideDirections = useMemo(() => {
+    if (highlightedRing !== null && highlightedDirection !== null) {
+      return {
+        ...rotationRule.ringDirections,
+        [highlightedRing]: highlightedDirection,
+      };
+    }
+    return rotationRule.ringDirections;
+  }, [highlightedDirection, highlightedRing, rotationRule.ringDirections]);
   const validMoveKeys = useMemo(
     () => new Set(validMoves.map((pos) => `${pos.row},${pos.col}`)),
     [validMoves],
@@ -103,9 +115,9 @@ export function BoardView({
             />
           ))}
 
-          {(showGuides || isSelectingRing) && (
+          {(showGuides || isSelectingRing || highlightedRing !== null) && (
             <RotationGuideOverlay
-              ringDirections={rotationRule.ringDirections}
+              ringDirections={guideDirections}
               isRotating={isRotationAnimating}
               highlightedRing={highlightedRing}
             />

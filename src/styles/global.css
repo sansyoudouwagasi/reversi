@@ -1355,3 +1355,99 @@ button:disabled {
 .ring-layer--highlighted {
   z-index: 45;
 }
+
+/* ===== 枠＋方向選択モード UI ===== */
+.setting-row--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.segmented--triple {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+}
+
+.segmented--triple .segmented-btn {
+  padding: 6px 6px;
+  text-align: center;
+}
+
+.ring-dir-pill--free {
+  background: rgba(167, 139, 250, 0.2);
+  color: #ddd6fe;
+}
+
+.ring-direction-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .ring-direction-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ring-direction-card {
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1.5px solid var(--border-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.ring-direction-card--focused {
+  border-color: rgba(251, 191, 36, 0.72);
+  background: rgba(30, 41, 59, 0.9);
+}
+
+.ring-direction-card-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.ring-direction-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.ring-dir-btn {
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border-panel);
+  background: var(--bg-panel-subtle);
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+.ring-dir-btn:hover {
+  transform: translateY(-1px);
+}
+
+.ring-dir-btn--ccw {
+  color: #f9a8d4;
+}
+
+.ring-dir-btn--ccw:hover {
+  border-color: #f472b6;
+  background: rgba(244, 114, 182, 0.22);
+}
+
+.ring-dir-btn--cw {
+  color: #7dd3fc;
+}
+
+.ring-dir-btn--cw:hover {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.22);
+}

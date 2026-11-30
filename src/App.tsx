@@ -5,7 +5,11 @@ import { HowToPlayModal } from './components/HowToPlayModal';
 import { OpeningScreen } from './components/OpeningScreen';
 import { SettingsModal } from './components/SettingsModal';
 import { VictoryOverlay } from './components/VictoryOverlay';
-import { SELECTABLE_RING_INDICES, type SelectableRingIndex } from './game';
+import {
+  SELECTABLE_RING_INDICES,
+  type SelectableRingIndex,
+  type SelectableRotationDirection,
+} from './game';
 import { useReversiGame } from './hooks/useReversiGame';
 import { DEFAULT_THEME } from './theme/theme';
 
@@ -28,8 +32,12 @@ export function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [dismissedVictoryOverlay, setDismissedVictoryOverlay] = useState(false);
   const [hoveredRing, setHoveredRing] = useState<SelectableRingIndex | null>(null);
+  const [hoveredDirection, setHoveredDirection] =
+    useState<SelectableRotationDirection | null>(null);
+  const [focusedRing, setFocusedRing] = useState<SelectableRingIndex | null>(null);
 
   const colorName = (c: 'black' | 'white') => DEFAULT_THEME.discLabels[c];
+  const isCustomDirectionMode = game.rotationRule.mode === 'custom-direction';
 
   // 新規対局や終局解除時に「盤面を見る」で閉じた状態をリセットする
   useEffect(() => {
@@ -38,16 +46,22 @@ export function App() {
     }
   }, [game.phase]);
 
-  // リング選択待ちを抜けたらホバー状態をクリア
+  // リング選択待ちを抜けたらホバー・仮選択状態をクリア
   useEffect(() => {
     if (!game.isAwaitingRingSelection) {
       setHoveredRing(null);
+      setHoveredDirection(null);
+      setFocusedRing(null);
     }
   }, [game.isAwaitingRingSelection]);
 
   const effectiveHighlightedRing = game.isAwaitingRingSelection
-    ? hoveredRing
+    ? (hoveredRing ?? focusedRing)
     : game.highlightedRing;
+
+  const effectiveHighlightedDirection = game.isAwaitingRingSelection
+    ? hoveredDirection
+    : game.highlightedDirection;
 
   const handleStartGame = () => {
     game.resetGame();
@@ -65,11 +79,27 @@ export function App() {
     game.resetGame();
   };
 
+  const handleBoardRingClick = (ring: SelectableRingIndex) => {
+    if (isCustomDirectionMode) {
+      // 枠＋方向選択モードで盤面の枠を直接クリックした場合は、その枠にフォーカスして方向ボタンを促す
+      setFocusedRing(ring);
+      return;
+    }
+    game.selectRingToRotate(ring);
+  };
+
   const themeStyle = {
     ...DEFAULT_THEME.cssVars,
     '--ring-rotate-duration': `${game.rotateTiming.singleMs}ms`,
     '--ring-rotate-stagger': `${game.rotateTiming.staggerMs}ms`,
   } as CSSProperties;
+
+  const subtitleText =
+    game.rotationRule.mode === 'custom-direction'
+      ? '枠＋方向選択モード：一手ごとに1枠と回転方向（↻/↺）を選んで90°回転'
+      : game.rotationRule.mode === 'select-single-ring'
+        ? '1枠選択モード：一手ごとに回したい枠を1つ選んで90°回転'
+        : '全枠回転モード：1手ごとに外周3リングが交互に90°回転';
 
   const renderStatusBanner = () => {
     if (game.phase === 'gameOver') {
@@ -107,7 +137,13 @@ export function App() {
     let phaseLabel = isCpuActive ? 'CPU思考中...' : '着手待ち';
     if (game.phase === 'flipping') phaseLabel = '反転中...';
     if (game.phase === 'selectingRing') {
-      phaseLabel = isCpuActive ? 'CPUが枠を選択中...' : '回す枠を選択';
+      if (isCpuActive) {
+        phaseLabel = isCustomDirectionMode
+          ? 'CPUが枠と方向を選択中...'
+          : 'CPUが枠を選択中...';
+      } else {
+        phaseLabel = isCustomDirectionMode ? '枠と回転方向を選択' : '回す枠を選択';
+      }
     }
     if (game.phase === 'rotating') phaseLabel = '盤面90°回転中...';
 
@@ -149,11 +185,7 @@ export function App() {
           <header className="app-header">
             <div>
               <h1 className="app-title">回るリバーシ</h1>
-              <p className="app-subtitle">
-                {game.rotationRule.mode === 'select-single-ring'
-                  ? '1枠選択モード：一手ごとに回したい枠を1つ選んで90°回転'
-                  : '全枠回転モード：1手ごとに外周3リングが交互に90°回転'}
-              </p>
+              <p className="app-subtitle">{subtitleText}</p>
             </div>
             <div className="header-nav">
               <button
@@ -184,31 +216,94 @@ export function App() {
             <section className="board-section">
               {renderStatusBanner()}
 
-              {/* 1枠選択モード：回転リング選択バー */}
+              {/* 1枠選択 / 枠＋方向選択バー */}
               {game.isAwaitingRingSelection && (
-                <div className="ring-selector-bar" role="region" aria-label="回転する枠を選択">
-                  <div className="ring-selector-prompt">
-                    回転させる枠を1つ選んでください（盤面の枠を直接クリックでもOK）
-                  </div>
-                  <div className="ring-selector-buttons">
-                    {SELECTABLE_RING_INDICES.map((ring) => {
-                      const meta = RING_BUTTON_META[ring];
-                      const isHovered = hoveredRing === ring;
-                      return (
-                        <button
-                          key={ring}
-                          type="button"
-                          className={`ring-select-btn ring-select-btn--${meta.tone} ${isHovered ? 'ring-select-btn--active' : ''}`}
-                          onClick={() => game.selectRingToRotate(ring)}
-                          onMouseEnter={() => setHoveredRing(ring)}
-                          onMouseLeave={() => setHoveredRing(null)}
-                        >
-                          <span className="ring-select-label">{meta.label}</span>
-                          <span className="ring-select-arrow">{meta.arrow}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div
+                  className="ring-selector-bar"
+                  role="region"
+                  aria-label={isCustomDirectionMode ? '回転する枠と方向を選択' : '回転する枠を選択'}
+                >
+                  {isCustomDirectionMode ? (
+                    <>
+                      <div className="ring-selector-prompt">
+                        {focusedRing !== null
+                          ? `「${RING_BUTTON_META[focusedRing].label}」の回転方向（↺ / ↻）を選んでください`
+                          : '回したい枠と回転方向（↺ 反時計 / ↻ 時計）を選んでください'}
+                      </div>
+                      <div className="ring-direction-grid">
+                        {SELECTABLE_RING_INDICES.map((ring) => {
+                          const meta = RING_BUTTON_META[ring];
+                          const isRowFocused =
+                            hoveredRing === ring || focusedRing === ring;
+                          return (
+                            <div
+                              key={ring}
+                              className={`ring-direction-card ${isRowFocused ? 'ring-direction-card--focused' : ''}`}
+                            >
+                              <div className="ring-direction-card-label">{meta.label}</div>
+                              <div className="ring-direction-card-actions">
+                                <button
+                                  type="button"
+                                  className="ring-dir-btn ring-dir-btn--ccw"
+                                  onClick={() => game.selectRingToRotate(ring, 'ccw')}
+                                  onMouseEnter={() => {
+                                    setHoveredRing(ring);
+                                    setHoveredDirection('ccw');
+                                  }}
+                                  onMouseLeave={() => {
+                                    setHoveredRing(null);
+                                    setHoveredDirection(null);
+                                  }}
+                                >
+                                  ↺ 反時計
+                                </button>
+                                <button
+                                  type="button"
+                                  className="ring-dir-btn ring-dir-btn--cw"
+                                  onClick={() => game.selectRingToRotate(ring, 'cw')}
+                                  onMouseEnter={() => {
+                                    setHoveredRing(ring);
+                                    setHoveredDirection('cw');
+                                  }}
+                                  onMouseLeave={() => {
+                                    setHoveredRing(null);
+                                    setHoveredDirection(null);
+                                  }}
+                                >
+                                  ↻ 時計
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="ring-selector-prompt">
+                        回転させる枠を1つ選んでください（盤面の枠を直接クリックでもOK）
+                      </div>
+                      <div className="ring-selector-buttons">
+                        {SELECTABLE_RING_INDICES.map((ring) => {
+                          const meta = RING_BUTTON_META[ring];
+                          const isHovered = hoveredRing === ring;
+                          return (
+                            <button
+                              key={ring}
+                              type="button"
+                              className={`ring-select-btn ring-select-btn--${meta.tone} ${isHovered ? 'ring-select-btn--active' : ''}`}
+                              onClick={() => game.selectRingToRotate(ring)}
+                              onMouseEnter={() => setHoveredRing(ring)}
+                              onMouseLeave={() => setHoveredRing(null)}
+                            >
+                              <span className="ring-select-label">{meta.label}</span>
+                              <span className="ring-select-arrow">{meta.arrow}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 
@@ -223,10 +318,14 @@ export function App() {
                 isRotationAnimating={game.isRotationAnimating}
                 isSelectingRing={game.isAwaitingRingSelection}
                 highlightedRing={effectiveHighlightedRing}
+                highlightedDirection={effectiveHighlightedDirection}
                 showGuides={showGuides}
                 onCellClick={game.playMove}
-                onSelectRing={game.selectRingToRotate}
-                onHoverRing={setHoveredRing}
+                onSelectRing={handleBoardRingClick}
+                onHoverRing={(ring) => {
+                  setHoveredRing(ring);
+                  if (ring === null) setHoveredDirection(null);
+                }}
               />
             </section>
 

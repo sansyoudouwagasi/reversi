@@ -1,4 +1,5 @@
 import {
+  SELECTABLE_DIRECTIONS,
   SELECTABLE_RING_INDICES,
   buildSingleRingDirections,
   rotateBoardByRings,
@@ -17,11 +18,13 @@ import type {
   Position,
   RotationRuleConfig,
   SelectableRingIndex,
+  SelectableRotationDirection,
 } from './types';
 
 export interface CpuDecision {
   move: Position;
   selectedRing: SelectableRingIndex | null;
+  selectedDirection: SelectableRotationDirection | null;
 }
 
 /**
@@ -99,7 +102,22 @@ function expandTurnCandidates(
     const moveResult = applyMove(board, move.row, move.col, turnColor);
     if (!moveResult) continue;
 
-    if (rule.mode === 'select-single-ring') {
+    if (rule.mode === 'custom-direction') {
+      for (const ring of SELECTABLE_RING_INDICES) {
+        for (const dir of SELECTABLE_DIRECTIONS) {
+          const dirs = buildSingleRingDirections(ring, rule.ringDirections, dir);
+          const rotatedBoard = rotateBoardByRings(
+            moveResult.board,
+            dirs,
+            rule.quarterTurns,
+          );
+          outcomes.push({
+            decision: { move, selectedRing: ring, selectedDirection: dir },
+            rotatedBoard,
+          });
+        }
+      }
+    } else if (rule.mode === 'select-single-ring') {
       for (const ring of SELECTABLE_RING_INDICES) {
         const dirs = buildSingleRingDirections(ring, rule.ringDirections);
         const rotatedBoard = rotateBoardByRings(
@@ -108,7 +126,12 @@ function expandTurnCandidates(
           rule.quarterTurns,
         );
         outcomes.push({
-          decision: { move, selectedRing: ring },
+          decision: {
+            move,
+            selectedRing: ring,
+            selectedDirection:
+              rule.ringDirections[ring] === 'ccw' ? 'ccw' : 'cw',
+          },
           rotatedBoard,
         });
       }
@@ -119,7 +142,7 @@ function expandTurnCandidates(
         rule.quarterTurns,
       );
       outcomes.push({
-        decision: { move, selectedRing: null },
+        decision: { move, selectedRing: null, selectedDirection: null },
         rotatedBoard,
       });
     }
@@ -213,15 +236,17 @@ export function chooseCpuDecision(
   }
 
   const { empty } = countDiscs(board);
-  // 1枠選択モードは分岐数が3倍になるため、レスポンスを保つ探索深さを選ぶ
+  // モードごとの分岐数に応じて、レスポンスを保ちつつ先読みできる探索深さを選ぶ
   const searchDepth =
-    rule.mode === 'select-single-ring'
-      ? empty <= 10
-        ? 2
-        : 1
-      : empty <= 12
-        ? 3
-        : 2;
+    rule.mode === 'custom-direction'
+      ? 1
+      : rule.mode === 'select-single-ring'
+        ? empty <= 10
+          ? 2
+          : 1
+        : empty <= 12
+          ? 3
+          : 2;
 
   let bestScore = -Infinity;
   let bestDecisions: CpuDecision[] = [];

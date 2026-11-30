@@ -262,4 +262,62 @@ describe('リバーシルール・回転統合・CPU AI (rules.ts / ai.ts)', () 
       expect(finished).toBe(true);
     }
   });
+
+  it('枠＋方向選択モードでCPU（easy/normal）が合法手・有効リング(0..2)・方向(cw/ccw)を返し、フル対局も完走する', () => {
+    const customDirRule: RotationRuleConfig = {
+      ...DEFAULT_ROTATION_RULE,
+      mode: 'custom-direction',
+    };
+
+    const initial = createInitialBoard();
+    const valid = getValidMoves(initial, 'black');
+
+    for (const difficulty of ['easy', 'normal'] as const) {
+      const decision = chooseCpuDecision(initial, 'black', difficulty, customDirRule, () => 0);
+      expect(decision).not.toBeNull();
+      expect(valid).toContainEqual(decision!.move);
+      expect([0, 1, 2]).toContain(decision!.selectedRing);
+      expect(['cw', 'ccw']).toContain(decision!.selectedDirection);
+    }
+
+    // 枠＋方向選択モードでのフル対局シミュレーション（10局）
+    let seed = 200;
+    const rng = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+
+    for (let gameIdx = 0; gameIdx < 10; gameIdx += 1) {
+      let board = createInitialBoard();
+      let turnColor: 'black' | 'white' = 'black';
+      let finished = false;
+
+      for (let ply = 0; ply < 100; ply += 1) {
+        const decision = chooseCpuDecision(board, turnColor, 'easy', customDirRule, rng);
+        expect(decision).not.toBeNull();
+        expect(decision!.selectedRing).not.toBeNull();
+        expect(decision!.selectedDirection).not.toBeNull();
+
+        const moveRes = applyMove(board, decision!.move.row, decision!.move.col, turnColor);
+        expect(moveRes).not.toBeNull();
+
+        const dirs = buildSingleRingDirections(
+          decision!.selectedRing!,
+          customDirRule.ringDirections,
+          decision!.selectedDirection!,
+        );
+        board = rotateBoardByRings(moveRes!.board, dirs, customDirRule.quarterTurns);
+
+        const res = resolveNextTurn(board, turnColor);
+        if (res.isGameOver || !res.nextColor) {
+          expect(['black', 'white', 'draw']).toContain(determineWinner(board));
+          finished = true;
+          break;
+        }
+        turnColor = res.nextColor;
+      }
+
+      expect(finished).toBe(true);
+    }
+  });
 });

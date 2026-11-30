@@ -26,6 +26,7 @@ import {
   type RotationMode,
   type RotationRuleConfig,
   type SelectableRingIndex,
+  type SelectableRotationDirection,
   type TurnHistoryEntry,
 } from '../game';
 
@@ -71,6 +72,7 @@ export interface ReversiGameState {
   isAwaitingRingSelection: boolean;
   activeRingDirections: Record<RingIndex, RotationDirection>;
   highlightedRing: SelectableRingIndex | null;
+  highlightedDirection: SelectableRotationDirection | null;
   validMoves: Position[];
   counts: { black: number; white: number; empty: number };
   winner: DiscColor | 'draw' | null;
@@ -89,14 +91,17 @@ export interface ReversiGameState {
 
 export interface ReversiGameActions {
   playMove: (row: number, col: number) => void;
-  selectRingToRotate: (ring: SelectableRingIndex) => void;
+  selectRingToRotate: (
+    ring: SelectableRingIndex,
+    directionOverride?: SelectableRotationDirection,
+  ) => void;
   undo: () => void;
   resetGame: () => void;
   setGameMode: (mode: GameMode) => void;
   setCpuDifficulty: (difficulty: CpuDifficulty) => void;
   setPlayerColor: (color: DiscColor) => void;
   setAnimationSpeed: (speed: AnimationSpeed) => void;
-  setRotationMode: (mode: Extract<RotationMode, 'auto-all' | 'select-single-ring'>) => void;
+  setRotationMode: (mode: RotationMode) => void;
 }
 
 export function useReversiGame(): ReversiGameState & ReversiGameActions {
@@ -122,6 +127,8 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
     Record<RingIndex, RotationDirection>
   >(() => ({ ...DEFAULT_ROTATION_RULE.ringDirections }));
   const [highlightedRing, setHighlightedRing] = useState<SelectableRingIndex | null>(null);
+  const [highlightedDirection, setHighlightedDirection] =
+    useState<SelectableRotationDirection | null>(null);
 
   const pendingRotationRef = useRef<PendingRotationContext | null>(null);
   const timersRef = useRef<number[]>([]);
@@ -167,6 +174,11 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
       pendingRotationRef.current = null;
       setActiveRingDirections(directionsToApply);
       setHighlightedRing(selectedRing);
+      setHighlightedDirection(
+        selectedRing !== null && directionsToApply[selectedRing] !== 'none'
+          ? (directionsToApply[selectedRing] as SelectableRotationDirection)
+          : null,
+      );
       setPhase('rotating');
       setIsRotationAnimating(true);
 
@@ -214,6 +226,7 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
 
         setIsRotationAnimating(false);
         setHighlightedRing(null);
+        setHighlightedDirection(null);
         setBoard(rotatedBoard);
         setLastPlaced(rotatedPlaced);
         setLastFlipped([]);
@@ -252,7 +265,12 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
   );
 
   const executeMove = useCallback(
-    (row: number, col: number, presetRing: SelectableRingIndex | null = null) => {
+    (
+      row: number,
+      col: number,
+      presetRing: SelectableRingIndex | null = null,
+      presetDirection: SelectableRotationDirection | null = null,
+    ) => {
       if (phase !== 'idle') return;
 
       const moveResult = applyMove(board, row, col, currentTurn);
@@ -289,17 +307,25 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
       };
 
       schedule(() => {
-        if (rotationRule.mode === 'select-single-ring') {
+        if (
+          rotationRule.mode === 'select-single-ring' ||
+          rotationRule.mode === 'custom-direction'
+        ) {
           pendingRotationRef.current = context;
           setPhase('selectingRing');
 
-          // CPU手番なら選択したリングを一瞬ハイライトしてから自動回転へ進む
+          // CPU手番なら選択したリング（＆方向）を一瞬ハイライトしてから自動回転へ進む
           if (presetRing !== null) {
             setHighlightedRing(presetRing);
+            setHighlightedDirection(
+              presetDirection ??
+                (rotationRule.ringDirections[presetRing] === 'ccw' ? 'ccw' : 'cw'),
+            );
             schedule(() => {
               const singleDirs = buildSingleRingDirections(
                 presetRing,
                 rotationRule.ringDirections,
+                presetDirection ?? undefined,
               );
               runRotationPhase(context, singleDirs, presetRing);
             }, timing.cpuRingSelectMs);
@@ -333,14 +359,21 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
     [executeMove, isCpuTurn],
   );
 
-  // 1枠選択モードで人間プレイヤーが回転させるリングを選んだときのハンドラ
+  // 1枠選択 / 枠＋方向選択モードで人間プレイヤーが回転対象を選んだときのハンドラ
   const selectRingToRotate = useCallback(
-    (ring: SelectableRingIndex) => {
+    (
+      ring: SelectableRingIndex,
+      directionOverride?: SelectableRotationDirection,
+    ) => {
       if (phase !== 'selectingRing' || isCpuTurn) return;
       const context = pendingRotationRef.current;
       if (!context) return;
 
-      const singleDirs = buildSingleRingDirections(ring, rotationRule.ringDirections);
+      const singleDirs = buildSingleRingDirections(
+        ring,
+        rotationRule.ringDirections,
+        directionOverride,
+      );
       runRotationPhase(context, singleDirs, ring);
     },
     [isCpuTurn, phase, rotationRule.ringDirections, runRotationPhase],
@@ -377,7 +410,12 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
     const id = window.setTimeout(() => {
       const decision = chooseCpuDecision(board, cpuColor, cpuDifficulty, rotationRule);
       if (decision) {
-        executeMove(decision.move.row, decision.move.col, decision.selectedRing);
+        executeMove(
+          decision.move.row,
+          decision.move.col,
+          decision.selectedRing,
+          decision.selectedDirection,
+        );
       } else {
         const resolution = resolveNextTurn(board, getOpponent(cpuColor));
         if (resolution.isGameOver || !resolution.nextColor) {
@@ -410,6 +448,7 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
     setPhase('idle');
     setIsRotationAnimating(false);
     setHighlightedRing(null);
+    setHighlightedDirection(null);
     setWinner(null);
     setPassedColor(null);
     setLastPlaced(null);
@@ -436,6 +475,7 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
     setPhase('idle');
     setIsRotationAnimating(false);
     setHighlightedRing(null);
+    setHighlightedDirection(null);
     setWinner(null);
     setPassedColor(null);
     setLastPlaced(null);
@@ -460,7 +500,7 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
   );
 
   const setRotationMode = useCallback(
-    (mode: Extract<RotationMode, 'auto-all' | 'select-single-ring'>) => {
+    (mode: RotationMode) => {
       setRotationRule((prev) => ({
         ...prev,
         mode,
@@ -472,7 +512,8 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
   );
 
   const isSingleRingRotating =
-    rotationRule.mode === 'select-single-ring' &&
+    (rotationRule.mode === 'select-single-ring' ||
+      rotationRule.mode === 'custom-direction') &&
     ([0, 1, 2, 3] as const).filter((r) => activeRingDirections[r] !== 'none').length <= 1;
 
   return {
@@ -483,6 +524,7 @@ export function useReversiGame(): ReversiGameState & ReversiGameActions {
     isAwaitingRingSelection: phase === 'selectingRing' && !isCpuTurn,
     activeRingDirections,
     highlightedRing,
+    highlightedDirection,
     validMoves: isCpuTurn ? [] : validMoves,
     counts,
     winner,

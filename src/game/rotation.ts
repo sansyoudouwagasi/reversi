@@ -7,10 +7,12 @@ import {
   type RotationDirection,
   type RotationRuleConfig,
   type SelectableRingIndex,
+  type SelectableRotationDirection,
 } from './types';
 
 export const RING_INDICES: readonly RingIndex[] = [0, 1, 2, 3] as const;
 export const SELECTABLE_RING_INDICES: readonly SelectableRingIndex[] = [0, 1, 2] as const;
+export const SELECTABLE_DIRECTIONS: readonly SelectableRotationDirection[] = ['ccw', 'cw'] as const;
 
 export const DEFAULT_RING_DIRECTIONS: Record<RingIndex, RotationDirection> = {
   0: 'cw',   // 最外周: 時計回り 90度
@@ -116,15 +118,18 @@ export function getRotationAngleDeg(
 
 /**
  * 1枠選択モード向けに、指定したリングのみ回転させ他リングを固定にした方向マップを生成する。
+ * directionOverride を指定した場合は、その方向（cw / ccw）で回転させる（枠＋方向選択モード用）。
  */
 export function buildSingleRingDirections(
   selectedRing: SelectableRingIndex,
   baseDirections: Record<RingIndex, RotationDirection> = DEFAULT_RING_DIRECTIONS,
+  directionOverride?: SelectableRotationDirection,
 ): Record<RingIndex, RotationDirection> {
+  const dir = directionOverride ?? baseDirections[selectedRing];
   return {
-    0: selectedRing === 0 ? baseDirections[0] : 'none',
-    1: selectedRing === 1 ? baseDirections[1] : 'none',
-    2: selectedRing === 2 ? baseDirections[2] : 'none',
+    0: selectedRing === 0 ? dir : 'none',
+    1: selectedRing === 1 ? dir : 'none',
+    2: selectedRing === 2 ? dir : 'none',
     3: 'none',
   };
 }

@@ -35,7 +35,12 @@ export function OpeningScreen({
   onOpenHowToPlay,
   onOpenSettings,
 }: OpeningScreenProps) {
-  const rotationLabel = rotationMode === 'select-single-ring' ? '1枠選択モード' : '全枠自動回転';
+  const rotationLabel =
+    rotationMode === 'custom-direction'
+      ? '枠+方向選択モード'
+      : rotationMode === 'select-single-ring'
+        ? '1枠選択モード'
+        : '全枠自動回転';
   const modeSummary =
     gameMode === 'pvp'
       ? `${rotationLabel} / 2人対戦`

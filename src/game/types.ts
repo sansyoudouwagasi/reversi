@@ -24,6 +24,7 @@ export type RingIndex = 0 | 1 | 2 | 3;
 export type SelectableRingIndex = 0 | 1 | 2;
 
 export type RotationDirection = 'cw' | 'ccw' | 'none';
+export type SelectableRotationDirection = 'cw' | 'ccw';
 export type QuarterTurns = 1 | 2 | 3;
 
 /**

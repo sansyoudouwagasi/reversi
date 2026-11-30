@@ -129,4 +129,29 @@ describe('同心リング90度回転エンジン (rotation.ts)', () => {
     expect(rotated[1][6]).toBeNull();
     expect(rotated[1][1]).toBe('white'); // G2 -> B2 のみ移動
   });
+
+  it('枠＋方向選択モードで任意リングへ方向上書き（cw / ccw）ができ、中央2x2は常に固定される', () => {
+    const board = createEmptyBoard();
+    board[0][0] = 'black'; // A1 (Ring 0)
+    board[1][1] = 'white'; // B2 (Ring 1)
+    board[3][3] = 'black'; // D4 (Ring 3 固定)
+
+    // 通常CWのRing 0をCCWへ上書き
+    const dirsCcw = buildSingleRingDirections(0, DEFAULT_RING_DIRECTIONS, 'ccw');
+    expect(dirsCcw).toEqual({ 0: 'ccw', 1: 'none', 2: 'none', 3: 'none' });
+    const rot1 = rotateBoardByRings(board, dirsCcw);
+    expect(rot1[0][0]).toBeNull();
+    expect(rot1[7][0]).toBe('black'); // A1 -> A8 (CCW 90度)
+    expect(rot1[1][1]).toBe('white'); // 他リング固定
+    expect(rot1[3][3]).toBe('black'); // 中央固定
+
+    // 通常CCWのRing 1をCWへ上書き
+    const dirsCw = buildSingleRingDirections(1, DEFAULT_RING_DIRECTIONS, 'cw');
+    expect(dirsCw).toEqual({ 0: 'none', 1: 'cw', 2: 'none', 3: 'none' });
+    const rot2 = rotateBoardByRings(board, dirsCw);
+    expect(rot2[1][1]).toBeNull();
+    expect(rot2[1][6]).toBe('white'); // B2 -> G2 (CW 90度)
+    expect(rot2[0][0]).toBe('black'); // 他リング固定
+    expect(rot2[3][3]).toBe('black'); // 中央固定
+  });
 });

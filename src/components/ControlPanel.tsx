@@ -28,20 +28,29 @@ interface ControlPanelProps {
   onChangeGameMode: (mode: GameMode) => void;
   onChangeCpuDifficulty: (difficulty: CpuDifficulty) => void;
   onChangePlayerColor: (color: DiscColor) => void;
-  onChangeRotationMode: (mode: Extract<RotationMode, 'auto-all' | 'select-single-ring'>) => void;
+  onChangeRotationMode: (mode: RotationMode) => void;
   onToggleGuides: () => void;
 }
 
-const SHORT_RING_LABELS: Record<SelectableRingIndex, string> = {
-  0: '外周 ↻90°',
-  1: '2周目 ↺90°',
-  2: '3周目 ↻90°',
+const SHORT_RING_NAMES: Record<SelectableRingIndex, string> = {
+  0: '外周',
+  1: '2周目',
+  2: '3周目',
 };
 
 function directionLabel(dir: RotationDirection): string {
   if (dir === 'cw') return '↻ 時計回り 90°';
   if (dir === 'ccw') return '↺ 反時計回り 90°';
   return '固定';
+}
+
+function formatHistoryRotation(entry: TurnHistoryEntry): string {
+  if (entry.selectedRing === null) {
+    return '全枠90°回転';
+  }
+  const appliedDir = entry.ringDirectionsApplied[entry.selectedRing];
+  const arrow = appliedDir === 'ccw' ? '↺' : '↻';
+  return `${SHORT_RING_NAMES[entry.selectedRing]} ${arrow}90°`;
 }
 
 export function ControlPanel({
@@ -64,7 +73,13 @@ export function ControlPanel({
   onToggleGuides,
 }: ControlPanelProps) {
   const isPlaying = phase !== 'gameOver';
-  const isSingleSelect = rotationRule.mode === 'select-single-ring';
+  const mode = rotationRule.mode;
+  const modeHeadingLabel =
+    mode === 'custom-direction'
+      ? '枠＋方向選択'
+      : mode === 'select-single-ring'
+        ? '1枠選択'
+        : '全枠自動回転';
 
   return (
     <aside className="control-panel">
@@ -102,22 +117,29 @@ export function ControlPanel({
       <section className="panel-card">
         <h2 className="panel-heading">対戦・モード設定</h2>
         <div className="setting-group">
-          <div className="setting-row">
+          <div className="setting-row setting-row--stack">
             <span>回転モード</span>
-            <div className="segmented" role="group" aria-label="回転モード">
+            <div className="segmented segmented--triple" role="group" aria-label="回転モード">
               <button
                 type="button"
-                className={`segmented-btn ${!isSingleSelect ? 'segmented-btn--active' : ''}`}
+                className={`segmented-btn ${mode === 'auto-all' ? 'segmented-btn--active' : ''}`}
                 onClick={() => onChangeRotationMode('auto-all')}
               >
                 全枠回転
               </button>
               <button
                 type="button"
-                className={`segmented-btn ${isSingleSelect ? 'segmented-btn--active' : ''}`}
+                className={`segmented-btn ${mode === 'select-single-ring' ? 'segmented-btn--active' : ''}`}
                 onClick={() => onChangeRotationMode('select-single-ring')}
               >
                 1枠選択
+              </button>
+              <button
+                type="button"
+                className={`segmented-btn ${mode === 'custom-direction' ? 'segmented-btn--active' : ''}`}
+                onClick={() => onChangeRotationMode('custom-direction')}
+              >
+                枠+方向
               </button>
             </div>
           </div>
@@ -195,26 +217,29 @@ export function ControlPanel({
 
       {/* 回転ルール表示 */}
       <section className="panel-card">
-        <h2 className="panel-heading">
-          回転ルール（{isSingleSelect ? '1枠選択' : '全枠自動回転'}）
-        </h2>
+        <h2 className="panel-heading">回転ルール（{modeHeadingLabel}）</h2>
         <ul className="ring-legend-list">
           {RING_INDICES.map((ring) => {
             const dir = rotationRule.ringDirections[ring];
+            const isFreeRing = mode === 'custom-direction' && ring !== 3;
             return (
               <li key={ring} className="ring-legend-item">
                 <span>{RING_NAMES[ring]}</span>
-                <span className={`ring-dir-pill ring-dir-pill--${dir}`}>
-                  {directionLabel(dir)}
+                <span
+                  className={`ring-dir-pill ${isFreeRing ? 'ring-dir-pill--free' : `ring-dir-pill--${dir}`}`}
+                >
+                  {isFreeRing ? '↻ / ↺ 自由選択' : directionLabel(dir)}
                 </span>
               </li>
             );
           })}
         </ul>
         <p className="future-note">
-          {isSingleSelect
-            ? '一手打って裏返した直後に、外周・2周目・3周目から回したい1枠を選びます（中央2×2は固定・回転後の追加反転なし）。'
-            : '一手打って裏返した直後に外周3枠が順番に90°回転します（回転後の追加反転なし・パス時は回転しません）。'}
+          {mode === 'custom-direction'
+            ? '一手打って裏返した直後に、外周・2周目・3周目から1枠と回転方向（時計回り / 反時計回り）をその場で選びます（中央2×2は固定）。'
+            : mode === 'select-single-ring'
+              ? '一手打って裏返した直後に、外周・2周目・3周目から回したい1枠を選びます（中央2×2は固定・回転後の追加反転なし）。'
+              : '一手打って裏返した直後に外周3枠が順番に90°回転します（回転後の追加反転なし・パス時は回転しません）。'}
         </p>
       </section>
 
@@ -227,22 +252,16 @@ export function ControlPanel({
           </p>
         ) : (
           <div className="history-list">
-            {[...history].reverse().map((entry) => {
-              const rotationSummary =
-                entry.selectedRing !== null
-                  ? SHORT_RING_LABELS[entry.selectedRing]
-                  : '全枠90°回転';
-              return (
-                <div key={entry.moveNumber} className="history-item">
-                  <span>
-                    #{entry.moveNumber} {entry.turnColor === 'black' ? '黒' : '白'} → {entry.notation}
-                  </span>
-                  <span>
-                    +{entry.flippedCount}枚 → {rotationSummary}
-                  </span>
-                </div>
-              );
-            })}
+            {[...history].reverse().map((entry) => (
+              <div key={entry.moveNumber} className="history-item">
+                <span>
+                  #{entry.moveNumber} {entry.turnColor === 'black' ? '黒' : '白'} → {entry.notation}
+                </span>
+                <span>
+                  +{entry.flippedCount}枚 → {formatHistoryRotation(entry)}
+                </span>
+              </div>
+            ))}
           </div>
         )}
       </section>
