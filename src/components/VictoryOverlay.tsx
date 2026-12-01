@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { DiscColor, GameMode } from '../game';
+import type { DiscSkin } from '../theme/discSkins';
 
 interface VictoryOverlayProps {
   winner: DiscColor | 'draw';
@@ -7,6 +8,7 @@ interface VictoryOverlayProps {
   totalMoves: number;
   gameMode: GameMode;
   playerColor: DiscColor;
+  discSkin: DiscSkin;
   onRematch: () => void;
   onInspectBoard: () => void;
   onBackToTitle: () => void;
@@ -29,6 +31,7 @@ export function VictoryOverlay({
   totalMoves,
   gameMode,
   playerColor,
+  discSkin,
   onRematch,
   onInspectBoard,
   onBackToTitle,
@@ -111,23 +114,54 @@ export function VictoryOverlay({
         <div className="victory-emblem" aria-hidden="true">
           {isDraw ? (
             <div className="victory-draw-discs">
-              <div className="victory-disc-3d victory-disc-3d--black">
-                <span className="flip-disc-face flip-disc-face--black" />
-                <span className="flip-disc-face flip-disc-face--white" />
-              </div>
-              <div className="victory-disc-3d victory-disc-3d--white">
-                <span className="flip-disc-face flip-disc-face--white" />
-                <span className="flip-disc-face flip-disc-face--black" />
-              </div>
+              {(['black', 'white'] as const).map((frontColor) => {
+                const backColor = frontColor === 'black' ? 'white' : 'black';
+                return (
+                  <div key={frontColor} className={`victory-disc-3d victory-disc-3d--${frontColor}`}>
+                    {discSkin.kind === 'image' && discSkin.images ? (
+                      <>
+                        <span className="flip-disc-face flip-disc-face--img flip-disc-face--front">
+                          <img src={discSkin.images[frontColor]} alt="" draggable={false} />
+                        </span>
+                        <span className="flip-disc-face flip-disc-face--img flip-disc-face--back">
+                          <img src={discSkin.images[backColor]} alt="" draggable={false} />
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className={`flip-disc-face flip-disc-face--${frontColor}`} />
+                        <span className={`flip-disc-face flip-disc-face--${backColor}`} />
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <div className={`victory-disc-3d victory-disc-3d--${winner}`}>
-              <span
-                className={`flip-disc-face ${winner === 'black' ? 'flip-disc-face--black' : 'flip-disc-face--white'}`}
-              />
-              <span
-                className={`flip-disc-face ${winner === 'black' ? 'flip-disc-face--white' : 'flip-disc-face--black'}`}
-              />
+              {discSkin.kind === 'image' && discSkin.images ? (
+                <>
+                  <span className="flip-disc-face flip-disc-face--img flip-disc-face--front">
+                    <img src={discSkin.images[winner]} alt="" draggable={false} />
+                  </span>
+                  <span className="flip-disc-face flip-disc-face--img flip-disc-face--back">
+                    <img
+                      src={discSkin.images[winner === 'black' ? 'white' : 'black']}
+                      alt=""
+                      draggable={false}
+                    />
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span
+                    className={`flip-disc-face ${winner === 'black' ? 'flip-disc-face--black' : 'flip-disc-face--white'}`}
+                  />
+                  <span
+                    className={`flip-disc-face ${winner === 'black' ? 'flip-disc-face--white' : 'flip-disc-face--black'}`}
+                  />
+                </>
+              )}
             </div>
           )}
         </div>

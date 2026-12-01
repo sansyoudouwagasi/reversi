@@ -13,9 +13,11 @@ import {
 } from '../game';
 import { RingLayer } from './RingLayer';
 import { RotationGuideOverlay } from './RotationGuideOverlay';
+import type { DiscSkin } from '../theme/discSkins';
 
 interface BoardProps {
   board: Board;
+  discSkin: DiscSkin;
   validMoves: Position[];
   lastPlaced: Position | null;
   lastFlipped: Position[];
@@ -34,6 +36,7 @@ interface BoardProps {
 
 export function BoardView({
   board,
+  discSkin,
   validMoves,
   lastPlaced,
   lastFlipped,
@@ -100,6 +103,7 @@ export function BoardView({
               key={ring}
               ring={ring}
               board={board}
+              discSkin={discSkin}
               direction={activeRingDirections[ring]}
               quarterTurns={rotationRule.quarterTurns}
               isAnimating={isRotationAnimating}

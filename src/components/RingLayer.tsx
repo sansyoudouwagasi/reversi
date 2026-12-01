@@ -13,10 +13,12 @@ import {
   type SelectableRingIndex,
 } from '../game';
 import { Disc } from './Disc';
+import type { DiscSkin } from '../theme/discSkins';
 
 interface RingLayerProps {
   ring: RingIndex;
   board: Board;
+  discSkin: DiscSkin;
   direction: RotationDirection;
   quarterTurns: QuarterTurns;
   isAnimating: boolean;
@@ -38,6 +40,7 @@ function posKey(pos: Position): string {
 export function RingLayer({
   ring,
   board,
+  discSkin,
   direction,
   quarterTurns,
   isAnimating,
@@ -138,7 +141,15 @@ export function RingLayer({
             data-cell={coordLabel}
           >
             {cell ? (
-              <Disc color={cell} isPlaced={isLastPlaced && isFlipping} isFlipped={isFlipped} />
+              <Disc
+                color={cell}
+                skin={discSkin}
+                isPlaced={isLastPlaced && isFlipping}
+                isFlipped={isFlipped}
+                parentRingAngleDeg={angle}
+                isParentRingAnimating={isAnimating}
+                ringIndex={ring}
+              />
             ) : isValid ? (
               <span className="valid-move-marker" />
             ) : null}

@@ -1,5 +1,6 @@
 import type { CpuDifficulty, DiscColor, GameMode, RotationMode } from '../game';
 import type { AnimationSpeed } from '../hooks/useReversiGame';
+import { DISC_SKINS, type DiscSkinId } from '../theme/discSkins';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -7,12 +8,14 @@ interface SettingsModalProps {
   cpuDifficulty: CpuDifficulty;
   playerColor: DiscColor;
   rotationMode: RotationMode;
+  discSkinId: DiscSkinId;
   showGuides: boolean;
   animationSpeed: AnimationSpeed;
   onChangeGameMode: (mode: GameMode) => void;
   onChangeCpuDifficulty: (difficulty: CpuDifficulty) => void;
   onChangePlayerColor: (color: DiscColor) => void;
   onChangeRotationMode: (mode: RotationMode) => void;
+  onChangeDiscSkin: (skinId: DiscSkinId) => void;
   onToggleGuides: () => void;
   onChangeAnimationSpeed: (speed: AnimationSpeed) => void;
   onClose: () => void;
@@ -24,12 +27,14 @@ export function SettingsModal({
   cpuDifficulty,
   playerColor,
   rotationMode,
+  discSkinId,
   showGuides,
   animationSpeed,
   onChangeGameMode,
   onChangeCpuDifficulty,
   onChangePlayerColor,
   onChangeRotationMode,
+  onChangeDiscSkin,
   onToggleGuides,
   onChangeAnimationSpeed,
   onClose,
@@ -151,6 +156,22 @@ export function SettingsModal({
                 </div>
               </>
             )}
+
+            <div className="setting-row">
+              <span>駒デザイン</span>
+              <div className="segmented" role="group" aria-label="駒デザイン">
+                {DISC_SKINS.map((skin) => (
+                  <button
+                    key={skin.id}
+                    type="button"
+                    className={`segmented-btn ${discSkinId === skin.id ? 'segmented-btn--active' : ''}`}
+                    onClick={() => onChangeDiscSkin(skin.id)}
+                  >
+                    {skin.shortName}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <div className="setting-row">
               <span>演出スピード</span>

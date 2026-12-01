@@ -11,6 +11,11 @@ import {
   type SelectableRotationDirection,
 } from './game';
 import { useReversiGame } from './hooks/useReversiGame';
+import {
+  DEFAULT_DISC_SKIN_ID,
+  getDiscSkin,
+  type DiscSkinId,
+} from './theme/discSkins';
 import { DEFAULT_THEME } from './theme/theme';
 
 type Screen = 'opening' | 'game';
@@ -27,7 +32,10 @@ const RING_BUTTON_META: Record<
 export function App() {
   const game = useReversiGame();
   const [screen, setScreen] = useState<Screen>('opening');
+  const [discSkinId, setDiscSkinId] = useState<DiscSkinId>(DEFAULT_DISC_SKIN_ID);
   const [showGuides, setShowGuides] = useState(false);
+
+  const discSkin = getDiscSkin(discSkinId);
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [dismissedVictoryOverlay, setDismissedVictoryOverlay] = useState(false);
@@ -157,7 +165,16 @@ export function App() {
     return (
       <div className={`status-banner ${bannerModifier}`} role="status">
         <span className="status-turn-indicator">
-          <span className={`status-disc-icon status-disc-icon--${game.currentTurn}`} />
+          {discSkin.kind === 'image' && discSkin.images ? (
+            <img
+              src={discSkin.images[game.currentTurn]}
+              alt=""
+              className="status-disc-img"
+              draggable={false}
+            />
+          ) : (
+            <span className={`status-disc-icon status-disc-icon--${game.currentTurn}`} />
+          )}
           <span>
             {colorName(game.currentTurn)}の番
             {isCpuActive ? '（CPU）' : ''}
@@ -176,6 +193,7 @@ export function App() {
           cpuDifficulty={game.cpuDifficulty}
           playerColor={game.playerColor}
           rotationMode={game.rotationRule.mode}
+          discSkin={discSkin}
           onStart={handleStartGame}
           onOpenHowToPlay={() => setIsHowToPlayOpen(true)}
           onOpenSettings={() => setIsSettingsOpen(true)}
@@ -309,6 +327,7 @@ export function App() {
 
               <BoardView
                 board={game.board}
+                discSkin={discSkin}
                 validMoves={game.validMoves}
                 lastPlaced={game.lastPlaced}
                 lastFlipped={game.lastFlipped}
@@ -337,6 +356,7 @@ export function App() {
               cpuDifficulty={game.cpuDifficulty}
               playerColor={game.playerColor}
               rotationRule={game.rotationRule}
+              discSkin={discSkin}
               showGuides={showGuides}
               canUndo={game.canUndo}
               history={game.history}
@@ -346,6 +366,7 @@ export function App() {
               onChangeCpuDifficulty={game.setCpuDifficulty}
               onChangePlayerColor={game.setPlayerColor}
               onChangeRotationMode={game.setRotationMode}
+              onChangeDiscSkin={setDiscSkinId}
               onToggleGuides={() => setShowGuides((prev) => !prev)}
             />
           </main>
@@ -365,12 +386,14 @@ export function App() {
         cpuDifficulty={game.cpuDifficulty}
         playerColor={game.playerColor}
         rotationMode={game.rotationRule.mode}
+        discSkinId={discSkinId}
         showGuides={showGuides}
         animationSpeed={game.animationSpeed}
         onChangeGameMode={game.setGameMode}
         onChangeCpuDifficulty={game.setCpuDifficulty}
         onChangePlayerColor={game.setPlayerColor}
         onChangeRotationMode={game.setRotationMode}
+        onChangeDiscSkin={setDiscSkinId}
         onToggleGuides={() => setShowGuides((prev) => !prev)}
         onChangeAnimationSpeed={game.setAnimationSpeed}
         onClose={() => setIsSettingsOpen(false)}
@@ -387,6 +410,7 @@ export function App() {
             totalMoves={game.history.length}
             gameMode={game.gameMode}
             playerColor={game.playerColor}
+            discSkin={discSkin}
             onRematch={handleRematch}
             onInspectBoard={() => setDismissedVictoryOverlay(true)}
             onBackToTitle={handleBackToTitle}

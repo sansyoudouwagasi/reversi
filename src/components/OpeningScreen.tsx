@@ -1,10 +1,12 @@
 import type { CpuDifficulty, DiscColor, GameMode, RotationMode } from '../game';
+import type { DiscSkin } from '../theme/discSkins';
 
 interface OpeningScreenProps {
   gameMode: GameMode;
   cpuDifficulty: CpuDifficulty;
   playerColor: DiscColor;
   rotationMode: RotationMode;
+  discSkin: DiscSkin;
   onStart: () => void;
   onOpenHowToPlay: () => void;
   onOpenSettings: () => void;
@@ -31,6 +33,7 @@ export function OpeningScreen({
   cpuDifficulty,
   playerColor,
   rotationMode,
+  discSkin,
   onStart,
   onOpenHowToPlay,
   onOpenSettings,
@@ -70,8 +73,21 @@ export function OpeningScreen({
                   className={`flip-disc-3d ${disc.startWhite ? 'flip-disc-3d--alt' : ''}`}
                   style={{ animationDelay: disc.delay }}
                 >
-                  <span className="flip-disc-face flip-disc-face--black" />
-                  <span className="flip-disc-face flip-disc-face--white" />
+                  {discSkin.kind === 'image' && discSkin.images ? (
+                    <>
+                      <span className="flip-disc-face flip-disc-face--img flip-disc-face--front">
+                        <img src={discSkin.images.black} alt="" draggable={false} />
+                      </span>
+                      <span className="flip-disc-face flip-disc-face--img flip-disc-face--back">
+                        <img src={discSkin.images.white} alt="" draggable={false} />
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="flip-disc-face flip-disc-face--black" />
+                      <span className="flip-disc-face flip-disc-face--white" />
+                    </>
+                  )}
                 </div>
               </div>
             ))}

@@ -11,6 +11,7 @@ import {
   type TurnHistoryEntry,
 } from '../game';
 import { RING_NAMES } from '../theme/theme';
+import { DISC_SKINS, type DiscSkin, type DiscSkinId } from '../theme/discSkins';
 
 interface ControlPanelProps {
   counts: { black: number; white: number; empty: number };
@@ -20,6 +21,7 @@ interface ControlPanelProps {
   cpuDifficulty: CpuDifficulty;
   playerColor: DiscColor;
   rotationRule: RotationRuleConfig;
+  discSkin: DiscSkin;
   showGuides: boolean;
   canUndo: boolean;
   history: TurnHistoryEntry[];
@@ -29,6 +31,7 @@ interface ControlPanelProps {
   onChangeCpuDifficulty: (difficulty: CpuDifficulty) => void;
   onChangePlayerColor: (color: DiscColor) => void;
   onChangeRotationMode: (mode: RotationMode) => void;
+  onChangeDiscSkin: (skinId: DiscSkinId) => void;
   onToggleGuides: () => void;
 }
 
@@ -61,6 +64,7 @@ export function ControlPanel({
   cpuDifficulty,
   playerColor,
   rotationRule,
+  discSkin,
   showGuides,
   canUndo,
   history,
@@ -70,6 +74,7 @@ export function ControlPanel({
   onChangeCpuDifficulty,
   onChangePlayerColor,
   onChangeRotationMode,
+  onChangeDiscSkin,
   onToggleGuides,
 }: ControlPanelProps) {
   const isPlaying = phase !== 'gameOver';
@@ -89,14 +94,22 @@ export function ControlPanel({
         <div className="score-grid">
           <div className={`score-box ${isPlaying && currentTurn === 'black' ? 'score-box--active' : ''}`}>
             <span className="score-player">
-              <span className="status-disc-icon status-disc-icon--black" />
+              {discSkin.kind === 'image' && discSkin.images ? (
+                <img src={discSkin.images.black} alt="" className="status-disc-img" draggable={false} />
+              ) : (
+                <span className="status-disc-icon status-disc-icon--black" />
+              )}
               <span>黒{gameMode === 'cpu' && playerColor === 'white' ? ' (CPU)' : ''}</span>
             </span>
             <span className="score-value">{counts.black}</span>
           </div>
           <div className={`score-box ${isPlaying && currentTurn === 'white' ? 'score-box--active' : ''}`}>
             <span className="score-player">
-              <span className="status-disc-icon status-disc-icon--white" />
+              {discSkin.kind === 'image' && discSkin.images ? (
+                <img src={discSkin.images.white} alt="" className="status-disc-img" draggable={false} />
+              ) : (
+                <span className="status-disc-icon status-disc-icon--white" />
+              )}
               <span>白{gameMode === 'cpu' && playerColor === 'black' ? ' (CPU)' : ''}</span>
             </span>
             <span className="score-value">{counts.white}</span>
@@ -207,6 +220,22 @@ export function ControlPanel({
               </div>
             </>
           )}
+
+          <div className="setting-row">
+            <span>駒デザイン</span>
+            <div className="segmented" role="group" aria-label="駒デザイン">
+              {DISC_SKINS.map((skin) => (
+                <button
+                  key={skin.id}
+                  type="button"
+                  className={`segmented-btn ${discSkin.id === skin.id ? 'segmented-btn--active' : ''}`}
+                  onClick={() => onChangeDiscSkin(skin.id)}
+                >
+                  {skin.shortName}
+                </button>
+              ))}
+            </div>
+          </div>
 
           <label className="toggle-checkbox">
             <input type="checkbox" checked={showGuides} onChange={onToggleGuides} />
