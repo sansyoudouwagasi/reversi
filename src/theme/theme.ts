@@ -47,13 +47,13 @@ export const DEFAULT_THEME: BoardTheme = {
     '--ring-2-border': 'rgba(56, 189, 248, 0.55)',
     '--ring-3-border': 'rgba(251, 191, 36, 0.65)',
 
-    '--disc-black-top': '#334155',
-    '--disc-black-bottom': '#090d16',
-    '--disc-black-rim': '#475569',
+    '--disc-black-top': '#2a2f38',
+    '--disc-black-bottom': '#15181e',
+    '--disc-black-rim': '#3c4350',
 
-    '--disc-white-top': '#ffffff',
-    '--disc-white-bottom': '#cbd5e1',
-    '--disc-white-rim': '#94a3b8',
+    '--disc-white-top': '#f4f2ec',
+    '--disc-white-bottom': '#dcd8ce',
+    '--disc-white-rim': '#b8b3a6',
 
     '--valid-move-dot': 'rgba(250, 204, 21, 0.72)',
     '--valid-move-hover': 'rgba(250, 204, 21, 0.22)',

@@ -8,6 +8,7 @@ interface SettingsModalProps {
   cpuDifficulty: CpuDifficulty;
   playerColor: DiscColor;
   rotationMode: RotationMode;
+  boardViewMode: '3d' | '2d';
   discSkinId: DiscSkinId;
   showGuides: boolean;
   animationSpeed: AnimationSpeed;
@@ -15,6 +16,7 @@ interface SettingsModalProps {
   onChangeCpuDifficulty: (difficulty: CpuDifficulty) => void;
   onChangePlayerColor: (color: DiscColor) => void;
   onChangeRotationMode: (mode: RotationMode) => void;
+  onChangeBoardViewMode: (mode: '3d' | '2d') => void;
   onChangeDiscSkin: (skinId: DiscSkinId) => void;
   onToggleGuides: () => void;
   onChangeAnimationSpeed: (speed: AnimationSpeed) => void;
@@ -27,6 +29,7 @@ export function SettingsModal({
   cpuDifficulty,
   playerColor,
   rotationMode,
+  boardViewMode,
   discSkinId,
   showGuides,
   animationSpeed,
@@ -34,6 +37,7 @@ export function SettingsModal({
   onChangeCpuDifficulty,
   onChangePlayerColor,
   onChangeRotationMode,
+  onChangeBoardViewMode,
   onChangeDiscSkin,
   onToggleGuides,
   onChangeAnimationSpeed,
@@ -158,20 +162,42 @@ export function SettingsModal({
             )}
 
             <div className="setting-row">
-              <span>駒デザイン</span>
-              <div className="segmented" role="group" aria-label="駒デザイン">
-                {DISC_SKINS.map((skin) => (
-                  <button
-                    key={skin.id}
-                    type="button"
-                    className={`segmented-btn ${discSkinId === skin.id ? 'segmented-btn--active' : ''}`}
-                    onClick={() => onChangeDiscSkin(skin.id)}
-                  >
-                    {skin.shortName}
-                  </button>
-                ))}
+              <span>盤面表示</span>
+              <div className="segmented" role="group" aria-label="盤面表示">
+                <button
+                  type="button"
+                  className={`segmented-btn ${boardViewMode === '3d' ? 'segmented-btn--active' : ''}`}
+                  onClick={() => onChangeBoardViewMode('3d')}
+                >
+                  3D表示
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-btn ${boardViewMode === '2d' ? 'segmented-btn--active' : ''}`}
+                  onClick={() => onChangeBoardViewMode('2d')}
+                >
+                  2D表示
+                </button>
               </div>
             </div>
+
+            {boardViewMode === '2d' && (
+              <div className="setting-row">
+                <span>2D駒デザイン</span>
+                <div className="segmented" role="group" aria-label="2D駒デザイン">
+                  {DISC_SKINS.map((skin) => (
+                    <button
+                      key={skin.id}
+                      type="button"
+                      className={`segmented-btn ${discSkinId === skin.id ? 'segmented-btn--active' : ''}`}
+                      onClick={() => onChangeDiscSkin(skin.id)}
+                    >
+                      {skin.shortName}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="setting-row">
               <span>演出スピード</span>

@@ -48,7 +48,7 @@ export const DISC_SKINS: readonly DiscSkin[] = [
   },
 ] as const;
 
-export const DEFAULT_DISC_SKIN_ID: DiscSkinId = 'toy-3d';
+export const DEFAULT_DISC_SKIN_ID: DiscSkinId = 'classic-css';
 
 export function getDiscSkin(id: DiscSkinId): DiscSkin {
   return DISC_SKINS.find((skin) => skin.id === id) ?? DISC_SKINS[0];

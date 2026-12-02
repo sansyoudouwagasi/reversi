@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { BoardView } from './components/Board';
+import { Board3D } from './components/Board3D';
 import { ControlPanel } from './components/ControlPanel';
 import { HowToPlayModal } from './components/HowToPlayModal';
 import { OpeningScreen } from './components/OpeningScreen';
@@ -19,6 +20,7 @@ import {
 import { DEFAULT_THEME } from './theme/theme';
 
 type Screen = 'opening' | 'game';
+export type BoardViewMode = '3d' | '2d';
 
 const RING_BUTTON_META: Record<
   SelectableRingIndex,
@@ -32,6 +34,7 @@ const RING_BUTTON_META: Record<
 export function App() {
   const game = useReversiGame();
   const [screen, setScreen] = useState<Screen>('opening');
+  const [boardViewMode, setBoardViewMode] = useState<BoardViewMode>('3d');
   const [discSkinId, setDiscSkinId] = useState<DiscSkinId>(DEFAULT_DISC_SKIN_ID);
   const [showGuides, setShowGuides] = useState(false);
 
@@ -325,27 +328,51 @@ export function App() {
                 </div>
               )}
 
-              <BoardView
-                board={game.board}
-                discSkin={discSkin}
-                validMoves={game.validMoves}
-                lastPlaced={game.lastPlaced}
-                lastFlipped={game.lastFlipped}
-                rotationRule={game.rotationRule}
-                activeRingDirections={game.activeRingDirections}
-                isFlipping={game.phase === 'flipping'}
-                isRotationAnimating={game.isRotationAnimating}
-                isSelectingRing={game.isAwaitingRingSelection}
-                highlightedRing={effectiveHighlightedRing}
-                highlightedDirection={effectiveHighlightedDirection}
-                showGuides={showGuides}
-                onCellClick={game.playMove}
-                onSelectRing={handleBoardRingClick}
-                onHoverRing={(ring) => {
-                  setHoveredRing(ring);
-                  if (ring === null) setHoveredDirection(null);
-                }}
-              />
+              {boardViewMode === '3d' ? (
+                <Board3D
+                  board={game.board}
+                  validMoves={game.validMoves}
+                  lastPlaced={game.lastPlaced}
+                  lastFlipped={game.lastFlipped}
+                  rotationRule={game.rotationRule}
+                  activeRingDirections={game.activeRingDirections}
+                  rotateTiming={game.rotateTiming}
+                  isFlipping={game.phase === 'flipping'}
+                  isRotationAnimating={game.isRotationAnimating}
+                  isSelectingRing={game.isAwaitingRingSelection}
+                  highlightedRing={effectiveHighlightedRing}
+                  highlightedDirection={effectiveHighlightedDirection}
+                  showGuides={showGuides}
+                  onCellClick={game.playMove}
+                  onSelectRing={handleBoardRingClick}
+                  onHoverRing={(ring) => {
+                    setHoveredRing(ring);
+                    if (ring === null) setHoveredDirection(null);
+                  }}
+                />
+              ) : (
+                <BoardView
+                  board={game.board}
+                  discSkin={discSkin}
+                  validMoves={game.validMoves}
+                  lastPlaced={game.lastPlaced}
+                  lastFlipped={game.lastFlipped}
+                  rotationRule={game.rotationRule}
+                  activeRingDirections={game.activeRingDirections}
+                  isFlipping={game.phase === 'flipping'}
+                  isRotationAnimating={game.isRotationAnimating}
+                  isSelectingRing={game.isAwaitingRingSelection}
+                  highlightedRing={effectiveHighlightedRing}
+                  highlightedDirection={effectiveHighlightedDirection}
+                  showGuides={showGuides}
+                  onCellClick={game.playMove}
+                  onSelectRing={handleBoardRingClick}
+                  onHoverRing={(ring) => {
+                    setHoveredRing(ring);
+                    if (ring === null) setHoveredDirection(null);
+                  }}
+                />
+              )}
             </section>
 
             <ControlPanel
@@ -356,6 +383,7 @@ export function App() {
               cpuDifficulty={game.cpuDifficulty}
               playerColor={game.playerColor}
               rotationRule={game.rotationRule}
+              boardViewMode={boardViewMode}
               discSkin={discSkin}
               showGuides={showGuides}
               canUndo={game.canUndo}
@@ -366,6 +394,7 @@ export function App() {
               onChangeCpuDifficulty={game.setCpuDifficulty}
               onChangePlayerColor={game.setPlayerColor}
               onChangeRotationMode={game.setRotationMode}
+              onChangeBoardViewMode={setBoardViewMode}
               onChangeDiscSkin={setDiscSkinId}
               onToggleGuides={() => setShowGuides((prev) => !prev)}
             />
@@ -386,6 +415,7 @@ export function App() {
         cpuDifficulty={game.cpuDifficulty}
         playerColor={game.playerColor}
         rotationMode={game.rotationRule.mode}
+        boardViewMode={boardViewMode}
         discSkinId={discSkinId}
         showGuides={showGuides}
         animationSpeed={game.animationSpeed}
@@ -393,6 +423,7 @@ export function App() {
         onChangeCpuDifficulty={game.setCpuDifficulty}
         onChangePlayerColor={game.setPlayerColor}
         onChangeRotationMode={game.setRotationMode}
+        onChangeBoardViewMode={setBoardViewMode}
         onChangeDiscSkin={setDiscSkinId}
         onToggleGuides={() => setShowGuides((prev) => !prev)}
         onChangeAnimationSpeed={game.setAnimationSpeed}
