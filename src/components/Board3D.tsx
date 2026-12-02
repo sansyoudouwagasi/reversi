@@ -24,10 +24,26 @@ const CAMERA_PRESETS: Record<
   CameraPreset,
   { label: string; pos: [number, number, number]; target: [number, number, number] }
 > = {
-  angled: { label: '斜め3D', pos: [0, 7.6, 6.4], target: [0, -0.05, 0.25] },
-  low: { label: '低い斜め', pos: [0, 4.9, 8.3], target: [0, 0.0, 0.2] },
-  top: { label: '真上', pos: [0, 10.8, 0.75], target: [0, 0, 0] },
+  angled: { label: '斜め3D', pos: [0, 13.0, 10.2], target: [0, -0.1, 0.2] },
+  low: { label: '低い斜め', pos: [0, 9.4, 14.4], target: [0, -0.05, 0.25] },
+  top: { label: '真上', pos: [0, 15.8, 0.9], target: [0, 0, 0] },
 };
+
+/**
+ * コンテナのアスペクト比が縦長(aspect < 1)のとき、水平視野が狭くなって左右が切れないよう
+ * カメラ距離を自動補正した目標座標を返す。
+ */
+function getFittedCameraPos(
+  preset: CameraPreset,
+  aspect: number,
+): THREE.Vector3 {
+  const spec = CAMERA_PRESETS[preset];
+  const target = new THREE.Vector3(...spec.target);
+  const basePos = new THREE.Vector3(...spec.pos);
+  const offset = basePos.sub(target);
+  const scale = aspect < 1 ? 1 / Math.max(aspect, 0.65) : 1;
+  return target.clone().add(offset.multiplyScalar(scale));
+}
 
 const RING_BASE_COLORS: Record<RingIndex, number> = {
   0: 0x155d44,
@@ -211,6 +227,8 @@ export function Board3D({
 }: Board3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('angled');
+  const cameraPresetRef = useRef<CameraPreset>('angled');
+  cameraPresetRef.current = cameraPreset;
 
   // 最新 props をイベントハンドラやアニメループから安全に参照するための ref
   const propsRef = useRef({
@@ -285,10 +303,12 @@ export function Board3D({
 
     const width = container.clientWidth || 520;
     const height = container.clientHeight || 520;
+    const initialAspect = width / height;
 
-    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(40, initialAspect, 0.1, 100);
     const initialPreset = CAMERA_PRESETS.angled;
-    camera.position.set(...initialPreset.pos);
+    const fittedInitPos = getFittedCameraPos('angled', initialAspect);
+    camera.position.copy(fittedInitPos);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -310,9 +330,9 @@ export function Board3D({
     controls.enablePan = false;
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 7.2;
-    controls.maxDistance = 14.5;
-    controls.minPolarAngle = 0.08;
+    controls.minDistance = 9.0;
+    controls.maxDistance = 26.0;
+    controls.minPolarAngle = 0.06;
     controls.maxPolarAngle = Math.PI * 0.44;
     controls.mouseButtons = {
       LEFT: null as unknown as THREE.MOUSE,
@@ -322,7 +342,7 @@ export function Board3D({
     controls.update();
 
     const cameraGoal = {
-      pos: new THREE.Vector3(...initialPreset.pos),
+      pos: fittedInitPos.clone(),
       target: new THREE.Vector3(...initialPreset.target),
       active: false,
     };
@@ -760,15 +780,25 @@ export function Board3D({
     renderer.domElement.addEventListener('pointerdown', handlePointerDown);
     renderer.domElement.addEventListener('pointerup', handlePointerUp);
 
-    // ResizeObserver でレスポンシブ追従
+    // ResizeObserver でレスポンシブ追従（アスペクト比変化時に盤面全体が収まるよう再フィット）
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
       const w = Math.max(entry.contentRect.width, 1);
       const h = Math.max(entry.contentRect.height, 1);
-      camera.aspect = w / h;
+      const nextAspect = w / h;
+      camera.aspect = nextAspect;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+
+      const fitted = getFittedCameraPos(cameraPresetRef.current, nextAspect);
+      const spec = CAMERA_PRESETS[cameraPresetRef.current];
+      camera.position.copy(fitted);
+      controls.target.set(...spec.target);
+      cameraGoal.pos.copy(fitted);
+      cameraGoal.target.set(...spec.target);
+      cameraGoal.active = false;
+      controls.update();
     });
     resizeObserver.observe(container);
 
@@ -1006,7 +1036,8 @@ export function Board3D({
     const state = sceneObjectsRef.current;
     if (!state) return;
     const spec = CAMERA_PRESETS[preset];
-    state.cameraGoal.pos.set(...spec.pos);
+    const fitted = getFittedCameraPos(preset, state.camera.aspect);
+    state.cameraGoal.pos.copy(fitted);
     state.cameraGoal.target.set(...spec.target);
     state.cameraGoal.active = true;
   };
